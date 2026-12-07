@@ -1,0 +1,38 @@
+{
+  "name": "rust-breeder",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Rust crossbreeding calculator with multi-generation planning and screen scanning.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "templates": "tsx scripts/build-templates.ts",
+    "deploy": "npm run build && npx wrangler pages deploy dist --project-name rust-breeder",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource/roboto-condensed": "^5.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "^19.2.2",
+    "@types/react-dom": "^19.2.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "pngjs": "^7.0.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "@types/node": "^24.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
