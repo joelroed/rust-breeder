@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { nextStep, seedsFor } from '../engine/plan';
+import { generationsOf, nextStep, seedsFor } from '../engine/plan';
 import { plantName, type CloneList } from '../state/model';
 import { Genes } from './Genes';
 import { MonitorIcon, StopIcon } from './Icons';
@@ -52,7 +52,7 @@ export function FloatingScanner({ win, scan, list, onClose }: Props) {
 
       {step && plan && (
         <div className="pip-plan">
-          <span className="eyebrow">Next: step {next + 1} of {plan.path.length}</span>
+          <span className="eyebrow">Next · generation {generationsOf(plan.path)[next]} · {plan.done.length} of {plan.path.length} bred</span>
           <div className="row">
             <span className="small">Breed</span>
             <Genes genome={step.genome} size="sm" />

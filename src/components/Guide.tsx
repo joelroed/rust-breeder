@@ -8,8 +8,8 @@ export function Guide() {
         <ol>
           <li>Add your clones on the <b>Calculator</b> tab. Type 6 letters per clone and press Enter, paste a whole list, or press <b>Scan Rust</b> to read them from the game.</li>
           <li>Optionally set a <b>Target</b>, for example <code>GGGYYY</code>. The order of the letters doesn't matter.</li>
-          <li>Press <b>Calculate</b>. Open a result to see the planting recipe, step by step.</li>
-          <li>Press <b>Pin as plan</b> on the result you want. It stays at the top as a checklist; tick each step when you've bred it and the new clone is added to your list.</li>
+          <li>Press <b>Calculate</b>. Each result says how many <b>generations</b> it takes (rounds of growing you wait through) and about how many <b>seeds</b> you'll plant. Open one to see the recipe.</li>
+          <li>Press <b>Pin as plan</b> on the result you want. It stays at the top as a checklist; tick each clone when you've bred it and it's added to your list.</li>
         </ol>
       </section>
 
@@ -26,8 +26,9 @@ export function Guide() {
       <section>
         <h2 className="eyebrow">Seeds and copies</h2>
         <p>
-          Each step says how many seeds to plant to be 95% sure of at least one hit. A 50% step needs 5 seeds and a 25% step needs 11.
-          Neighbours aren't used up by crossbreeding, but a step can need several copies of the same clone at once. <b>×N</b> on a clone
+          The recipe is grouped by generation. Everything in one generation only needs clones you already have by then, so plant it all
+          at the same time. Each planting says how many seeds to plant to be 95% sure of at least one hit: at 50% per seed that's 5, at 25% it's 11.
+          Neighbours aren't used up by crossbreeding, but a planting can need several copies of the same clone around it at once. <b>×N</b> on a clone
           is how many copies you have, and results tell you what to clone before you start. The scanner reads it from the stack you click
           (the number in the corner of the highlighted slot), so click the clone again after you split or plant some. For typed clones, set it yourself.
         </p>
@@ -41,7 +42,7 @@ export function Guide() {
           <li>Clicked seeds and clones are sorted by plant: the scanner reads the name above the genes, such as <i>Red Berry Clone</i>, and switches to that plant's list. This needs the game in English. When there is no name to read, clones go to the active list. You can turn sorting off in <b>Options</b>.</li>
           <li>It works at any resolution and UI scale, and finds the gene tiles anywhere on screen. Windows HDR changes colours, so turn it off if nothing is found.</li>
           <li>Chrome or Edge work best: they keep scanning at full speed while you're in the game. Firefox slows down to about one read a second.</li>
-          <li>In Chrome or Edge, press <b>Pop out</b> to move the scanner into a small window that stays on top of Rust. It shows each clone as it's added and your plan's next step. Run Rust in windowed or borderless mode so the window can stay visible.</li>
+          <li>In Chrome or Edge, press <b>Pop out</b> to move the scanner into a small window that stays on top of Rust. It shows each clone as it's added and what your plan has you breed next. Run Rust in windowed or borderless mode so the window can stay visible.</li>
         </ol>
       </section>
 

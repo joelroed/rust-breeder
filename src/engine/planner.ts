@@ -2,6 +2,7 @@ import { countCombinations } from './combos';
 import type { Candidate, GenerationJob, GenerationResult } from './generation';
 import { mergeCandidates, runGeneration } from './generation';
 import { countKey, geneCounts, genomeScore, GENES, redCount, type GeneScores, type Genome } from './genes';
+import { pathCost } from './plan';
 
 export interface CalcSettings {
   /** How many breeding rounds to plan (1 = a single cross). */
@@ -32,10 +33,14 @@ export interface RankedResult {
   record: PlantRecord;
   score: number;
   matchesTarget: boolean;
-  /** Breeding steps in the order to do them, ending with this genome. */
+  /** Plantings in the order to do them, ending with this genome. */
   path: PlantRecord[];
-  /** Lowest chance per seed among the steps. */
+  /** Lowest chance per seed among the plantings. */
   hardestStep: number;
+  /** Rounds of growing to wait through (plantings in one round grow at the same time). */
+  generations: number;
+  /** Seeds to plant in all, for 95% confidence at each planting. */
+  seeds: number;
 }
 
 export interface CalcResult {
@@ -143,6 +148,7 @@ export async function calculate(
     if (r.gen === 0) continue;
     const path = buildPath(r.genome, records);
     results.push({
+      ...pathCost(path),
       record: r,
       score: genomeScore(r.genome, settings.scores),
       matchesTarget: targetKey !== null && countKey(r.genome) === targetKey,
@@ -154,7 +160,8 @@ export async function calculate(
     (a, b) =>
       Number(b.matchesTarget) - Number(a.matchesTarget) ||
       b.score - a.score ||
-      a.path.length - b.path.length ||
+      a.generations - b.generations ||
+      a.seeds - b.seeds ||
       b.hardestStep - a.hardestStep ||
       a.record.parents.length - b.record.parents.length,
   );

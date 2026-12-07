@@ -216,10 +216,13 @@ button.g:hover:not(:disabled) { filter: brightness(1.2); }
 .result[aria-expanded='true'] .chev { transform: rotate(225deg) translate(-2px, -2px); }
 
 /* Path */
-.path { list-style: none; margin: 0; padding: 4px 14px 16px; display: grid; gap: 10px; }
+.path { list-style: none; margin: 0; padding: 0 14px 16px; display: grid; gap: 10px; }
+.gen-head { margin: 4px 14px 10px; }
+.gen-head .small { text-transform: none; letter-spacing: 0; }
+.step-title { display: flex; align-items: center; gap: 10px; }
 .step { background: var(--bg); border: 1px solid var(--line); border-radius: 2px; padding: 14px; }
 .step-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-.step-head h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--acc-text); }
+.step-head h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--acc-text); margin: 0; }
 .step-body { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 620px) { .step-body { grid-template-columns: minmax(0, 1fr); } }
 .step-info p { margin: 10px 0; }
@@ -227,7 +230,6 @@ button.g:hover:not(:disabled) { filter: brightness(1.2); }
 .parents { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .parents li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .count { width: 2.2em; }
-.result-line { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .arrow { width: 2.2em; font-size: 18px; color: var(--mute); }
 
 /* Planter */

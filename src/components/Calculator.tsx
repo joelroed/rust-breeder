@@ -33,6 +33,7 @@ interface Props {
 }
 
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function Calculator({ genomes, owned, have, settings, target, openSettings, onAddBred, pinned, onPin, planPanel, scanButton, scanPanel, children }: Props) {
   const [running, setRunning] = useState(false);
@@ -89,7 +90,7 @@ export function Calculator({ genomes, owned, have, settings, target, openSetting
       ? 'No cross makes a new clone with these settings. Try more plants, a lower minimum chance or different clones.'
       : goal
         ? result.targetReached
-          ? `Path found to ${goal} in ${top!.path.length} step${top!.path.length > 1 ? 's' : ''}.`
+          ? `Path found to ${goal} in ${plural(top!.generations, 'generation')}.`
           : `No path to ${goal} within ${settings.generations} generation${settings.generations > 1 ? 's' : ''}. Showing the best clones you can reach. Try more generations or a lower minimum chance.`
         : `Best reachable clone: ${top!.record.genome} (${describeCounts(top!.record.genome)}).`;
 
@@ -148,7 +149,7 @@ export function Calculator({ genomes, owned, have, settings, target, openSetting
                   <span className="meta">
                     <span>{describeCounts(r.record.genome)}</span>
                     <span className="mute">
-                      {r.path.length} step{r.path.length > 1 ? 's' : ''} · hardest {pct(r.hardestStep)}
+                      {plural(r.generations, 'generation')} · ~{r.seeds} seeds · hardest {pct(r.hardestStep)}
                     </span>
                   </span>
                   {r.matchesTarget && <span className="tag bred">target</span>}

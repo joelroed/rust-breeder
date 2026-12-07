@@ -171,7 +171,7 @@ export function App() {
   const pin = (r: RankedResult) => {
     const replacing = list.plan && list.plan.genome !== r.record.genome;
     updateList((l) => ({ ...l, plan: { genome: r.record.genome, path: r.path, done: [], pinned: Date.now() } }));
-    notify(`${replacing ? 'Replaced your plan. ' : ''}Pinned ${r.record.genome}. Tick off steps as you breed them.`);
+    notify(`${replacing ? 'Replaced your plan. ' : ''}Pinned ${r.record.genome}. Tick off each clone as you breed it.`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const togglePlanStep = (i: number) => {

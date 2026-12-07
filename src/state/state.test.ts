@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { neededLater, nextStep, seedsFor, shortfalls } from '../engine/plan';
+import { generationsOf, neededLater, nextStep, pathCost, seedsFor, shortfalls } from '../engine/plan';
 import type { PlantRecord } from '../engine/planner';
 import { clonesToHash, libraryFrom, linkFromHash, newList, routeScan, sanitizeLibrary, sanitizePlan, type CloneList, type Library } from './model';
 
@@ -85,5 +85,14 @@ describe('routeScan', () => {
     expect(r).toMatchObject({ listId: 'x', created: true });
     expect(r.lib.active).toBe('x');
     expect(r.lib.lists.map((l) => [l.name, l.plant])).toEqual([['Hemp', 'hemp'], ['Blue berry', 'blue-berry']]);
+  });
+});
+
+describe('generations', () => {
+  it('puts plantings that only need clones you own in generation 1, and the rest after what they need', () => {
+    // A and B only use owned clones; C needs A and B; D needs C.
+    const path = [step('AAAAAA', ['XXXXXX', 'YYYYYY']), step('BBBBBB', ['XXXXXX', 'GGGGGG']), step('CCCCCC', ['AAAAAA', 'BBBBBB'], 0.25), step('DDDDDD', ['CCCCCC', 'XXXXXX'])];
+    expect(generationsOf(path)).toEqual([1, 1, 2, 3]);
+    expect(pathCost(path)).toEqual({ generations: 3, seeds: 5 + 5 + 11 + 5 });
   });
 });

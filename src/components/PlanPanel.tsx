@@ -23,7 +23,7 @@ export function PlanPanel({ plan, owned, have, onToggle, onUnpin, onAdd }: Props
       <div className="plan-head">
         <h2 id="plan-title" className="eyebrow">Active plan</h2>
         <Genes genome={plan.genome} size="sm" />
-        <span className="small mute">{done.size}/{plan.path.length} steps</span>
+        <span className="small mute">{done.size} of {plan.path.length} bred</span>
         <span className="grow" />
         <button type="button" className="ghost sm" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Hide' : 'Show'}</button>
         {confirm ? (
