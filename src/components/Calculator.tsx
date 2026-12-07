@@ -149,7 +149,7 @@ export function Calculator({ genomes, owned, have, settings, target, openSetting
                   <span className="meta">
                     <span>{describeCounts(r.record.genome)}</span>
                     <span className="mute">
-                      {plural(r.generations, 'generation')} · ~{r.seeds} seeds · hardest {pct(r.hardestStep)}
+                      {plural(r.generations, 'generation')} · up to {r.seeds} tries · hardest {pct(r.hardestStep)}
                     </span>
                   </span>
                   {r.matchesTarget && <span className="tag bred">target</span>}

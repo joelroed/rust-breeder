@@ -59,11 +59,11 @@ export function SettingsDialog({ open, settings: s, onChange, onClose }: Props) 
             <small>The best new clones from each round that are tried again in the next. Higher finds more but is slower.</small>
           </label>
           <label>
-            <span>Lowest chance per seed</span>
+            <span>Lowest chance per seedling</span>
             <select value={s.minChance} onChange={(e) => set('minChance', +e.target.value)}>
-              {CHANCES.map((c) => <option key={c} value={c}>{c === 1 ? '100% (no coin flips)' : `${c * 100}% (1 in ${1 / c} seeds)`}</option>)}
+              {CHANCES.map((c) => <option key={c} value={c}>{c === 1 ? '100% (no coin flips)' : `${c * 100}% (1 in ${1 / c} seedlings)`}</option>)}
             </select>
-            <small>Ties between genes are random. Lower allows more gambling, so you'll plant more seeds for a hit.</small>
+            <small>Ties between genes are random. Lower allows more gambling, so you'll need more tries for a hit.</small>
           </label>
           <label className="check">
             <input type="checkbox" checked={s.repeat} onChange={(e) => set('repeat', e.target.checked)} />

@@ -41,7 +41,7 @@ export function ManualCross({ suggestions, onAdd }: Props) {
                 {out.slots.map((o, i) => <SlotTile key={i} options={o} />)}
               </div>
               {out.outcomes.length === 1 ? (
-                <p>Every seed comes out as <b>{out.outcomes[0]!.genome}</b>.</p>
+                <p>Every seedling comes out as <b>{out.outcomes[0]!.genome}</b>.</p>
               ) : (
                 <>
                   <p>Tied slots are a coin flip. {out.outcomes.length} possible results:</p>

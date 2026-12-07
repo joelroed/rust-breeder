@@ -56,7 +56,7 @@ export function FloatingScanner({ win, scan, list, onClose }: Props) {
           <div className="row">
             <span className="small">Breed</span>
             <Genes genome={step.genome} size="sm" />
-            <span className="small mute">plant {seedsFor(step.prob)} seeds</span>
+            <span className="small mute">up to {seedsFor(step.prob)} tries</span>
           </div>
         </div>
       )}

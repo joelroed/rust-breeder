@@ -19,9 +19,9 @@ interface Props {
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
 
 function seedLine(p: number) {
-  if (p >= 0.999) return <>Every seed comes out right, so plant <b>1</b>.</>;
+  if (p >= 0.999) return <>Every seedling comes out right, so <b>1</b> try is enough.</>;
   const n = seedsFor(p);
-  return <><b>{pct(p)}</b> per seed. Plant <b>{n}</b> seeds to be 95% sure of at least one hit.</>;
+  return <><b>{pct(p)}</b> per seedling. Expect to need up to <b>{n}</b> tries in the target spot (95% sure). Stop at the first hit.</>;
 }
 
 /** The recipe, one generation at a time. Plantings in a generation grow at the same time. */
@@ -118,7 +118,7 @@ export function PathView({ path, owned, have, onAdd, onPin, pinned, plan }: Prop
       })}
       {onPin && (
         <div className="path-foot">
-          <span className="small mute">About {totalSeeds} seeds in total, over {rounds} generation{rounds === 1 ? '' : 's'}.</span>
+          <span className="small mute">Up to about {totalSeeds} tries in total, over {rounds} generation{rounds === 1 ? '' : 's'}.</span>
           <button type="button" className={pinned ? '' : 'primary'} onClick={onPin} disabled={pinned}>
             {pinned ? 'Pinned as your plan' : 'Pin as plan'}
           </button>

@@ -8,7 +8,7 @@ export function Guide() {
         <ol>
           <li>Add your clones on the <b>Calculator</b> tab. Type 6 letters per clone and press Enter, paste a whole list, or press <b>Scan Rust</b> to read them from the game.</li>
           <li>Optionally set a <b>Target</b>, for example <code>GGGYYY</code>. The order of the letters doesn't matter.</li>
-          <li>Press <b>Calculate</b>. Each result says how many <b>generations</b> it takes (rounds of growing you wait through) and about how many <b>seeds</b> you'll plant. Open one to see the recipe.</li>
+          <li>Press <b>Calculate</b>. Each result says how many <b>generations</b> it takes (rounds of growing you wait through) and how many <b>tries</b> to expect in all. Open one to see the recipe.</li>
           <li>Press <b>Pin as plan</b> on the result you want. It stays at the top as a checklist; tick each clone when you've bred it and it's added to your list.</li>
         </ol>
       </section>
@@ -27,7 +27,10 @@ export function Guide() {
         <h2 className="eyebrow">Seeds and copies</h2>
         <p>
           The recipe is grouped by generation. Everything in one generation only needs clones you already have by then, so plant it all
-          at the same time. Each planting says how many seeds to plant to be 95% sure of at least one hit: at 50% per seed that's 5, at 25% it's 11.
+          at the same time. A try is one seedling grown in the target spot, with the plants from the diagram around it. Each planting says how many
+          tries you may need to be 95% sure of a hit: at 50% per seedling that's 5, at 25% it's 11. Stop at the first one that comes out right.
+          Do the tries one at a time (pull a wrong one and replant), or build the same layout several times. A plant can be the neighbour of
+          more than one seedling, but each seedling must have exactly the neighbours shown.
           Neighbours aren't used up by crossbreeding, but a planting can need several copies of the same clone around it at once. <b>×N</b> on a clone
           is how many copies you have, and results tell you what to clone before you start. The scanner reads it from the stack you click
           (the number in the corner of the highlighted slot), so click the clone again after you split or plant some. For typed clones, set it yourself.
