@@ -16,11 +16,12 @@
     "check": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
-    "@fontsource/roboto-condensed": "^5.3.1",
+    "@fontsource/roboto-mono": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@types/node": "^24.0.0",
     "@types/pngjs": "^6.0.5",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
@@ -29,8 +30,7 @@
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
     "vite": "^8.4.1",
-    "vitest": "^5.1.2",
-    "@types/node": "^24.0.0"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=20"

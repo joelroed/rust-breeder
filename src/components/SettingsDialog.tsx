@@ -27,8 +27,8 @@ export function SettingsDialog({ open, settings: s, onChange, onClose }: Props) 
     <dialog ref={ref} className="settings" onClose={onClose} aria-labelledby="settings-title">
       <form method="dialog">
         <div className="card-head">
-          <h2 id="settings-title">Settings</h2>
-          <button type="submit" className="ghost" aria-label="Close settings">Close</button>
+          <h2 id="settings-title">Options</h2>
+          <button type="submit" className="ghost" aria-label="Close options">Close</button>
         </div>
 
         <fieldset>

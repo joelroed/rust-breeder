@@ -1,12 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { describeCounts, isGenome } from '../engine/genes';
 import { calculate, estimateWork, type CalcResult, type Progress } from '../engine/planner';
 import type { Settings } from '../state/model';
 import { AbortedError, createWorkerRunner } from '../workers/workerRunner';
 import { Genes } from './Genes';
+import { GearIcon, StopIcon } from './Icons';
 import { PathView } from './PathView';
 
-const PRESETS = ['GGGYYY', 'GGGGYY', 'GGYYYY', 'GGGGGY', 'YYYYYG'];
 const HARD_LIMIT = 400_000_000;
 const SLOW_LIMIT = 40_000_000;
 
@@ -15,14 +15,19 @@ interface Props {
   owned: Set<string>;
   settings: Settings;
   target: string;
-  setTarget: (t: string) => void;
   openSettings: () => void;
   onAddBred: (genome: string) => void;
+  /** Scan button, placed in the toolbar between Calculate and Options. */
+  scanButton: ReactNode;
+  /** Live scanner feedback, shown under the toolbar. */
+  scanPanel: ReactNode;
+  /** The clone box. */
+  children: ReactNode;
 }
 
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
 
-export function Calculator({ genomes, owned, settings, target, setTarget, openSettings, onAddBred }: Props) {
+export function Calculator({ genomes, owned, settings, target, openSettings, onAddBred, scanButton, scanPanel, children }: Props) {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [result, setResult] = useState<CalcResult | null>(null);
@@ -30,6 +35,7 @@ export function Calculator({ genomes, owned, settings, target, setTarget, openSe
   const [error, setError] = useState('');
   const [open, setOpen] = useState<number | null>(0);
   const abort = useRef<AbortController | null>(null);
+  const resultsRef = useRef<HTMLElement>(null);
 
   const goal = isGenome(target) ? target : null;
   const key = JSON.stringify([genomes, settings, goal]);
@@ -42,7 +48,7 @@ export function Calculator({ genomes, owned, settings, target, setTarget, openSe
       return;
     }
     if (work > HARD_LIMIT) {
-      setError('That is too many combinations to check. Lower the max plants, generations or plants carried per generation in settings, or untick some clones.');
+      setError('That is too many combinations to check. Lower the max plants, generations or plants carried per generation in Options, or untick some clones.');
       return;
     }
     const ac = new AbortController();
@@ -55,6 +61,7 @@ export function Calculator({ genomes, owned, settings, target, setTarget, openSe
       setResult(res);
       setResultKey(key);
       setOpen(res.results.length ? 0 : null);
+      requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     } catch (err) {
       if (!(err instanceof AbortedError)) setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -77,59 +84,50 @@ export function Calculator({ genomes, owned, settings, target, setTarget, openSe
         : `Best reachable clone: ${top!.record.genome} (${describeCounts(top!.record.genome)}).`;
 
   return (
-    <section className="card" aria-labelledby="calc-title">
-      <div className="card-head">
-        <h2 id="calc-title">Crossbreed calculator</h2>
-        <button type="button" className="ghost small" onClick={openSettings}>
-          {settings.generations} gen · {settings.minPlants}–{settings.maxPlants} plants · ≥{pct(settings.minChance)} · {settings.workers} worker{settings.workers > 1 ? 's' : ''}
-        </button>
-      </div>
-
-      <div className="goal">
-        <label htmlFor="goal">Goal clone, in any order (optional)</label>
-        <div className="row">
-          <input
-            id="goal"
-            value={target}
-            maxLength={6}
-            placeholder="e.g. GGGYYY"
-            spellCheck={false}
-            className="goal-input"
-            onChange={(e) => setTarget(e.target.value.toUpperCase().replace(/[^GYHWX]/g, ''))}
-          />
-          {PRESETS.map((p) => (
-            <button key={p} type="button" className={`chip${target === p ? ' on' : ''}`} onClick={() => setTarget(target === p ? '' : p)}>{p}</button>
-          ))}
-        </div>
-        {target && !goal && <p className="small err">A goal needs exactly 6 letters.</p>}
-      </div>
-
-      <div className="row run">
+    <>
+      <div className="toolbar">
         {running ? (
-          <button type="button" className="danger grow" onClick={() => abort.current?.abort()}>Stop</button>
+          <button type="button" className="danger" onClick={() => abort.current?.abort()}>Stop <StopIcon /></button>
         ) : (
-          <button type="button" className="primary grow" onClick={run} disabled={genomes.length < 2}>
-            {goal ? `Find a path to ${goal}` : 'Find the best crossbreeds'}
+          <button
+            type="button"
+            className="primary"
+            onClick={run}
+            disabled={genomes.length < 2}
+            title={genomes.length < 2 ? 'Add at least 2 clones first' : goal ? `Find a path to ${goal}` : 'Find the best crossbreeds'}
+          >
+            Calculate
           </button>
         )}
+        {scanButton}
+        <button type="button" onClick={openSettings}>Options <GearIcon /></button>
       </div>
-      <p className="small mute">
-        {genomes.length} clones in use, about {work.toLocaleString()} plantings to check
-        {work > SLOW_LIMIT && work <= HARD_LIMIT ? '. This may take a while.' : '.'}
+
+      <p className="meta-line">
+        <span>{genomes.length} clone{genomes.length === 1 ? '' : 's'}</span>
+        <span>{goal ? `target ${goal}` : 'no target'}</span>
+        <span>{settings.generations} gen</span>
+        <span>{settings.minPlants}–{settings.maxPlants} plants</span>
+        <span>≥{pct(settings.minChance)}</span>
+        <span className={work > SLOW_LIMIT ? 'warn' : ''}>~{work.toLocaleString()} plantings</span>
       </p>
 
       {progress && (
         <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
           <div className="bar"><i style={{ width: `${progress.fraction * 100}%` }} /></div>
-          <span className="small mute">Generation {progress.generation} of {progress.generations}, {Math.round(progress.fraction * 100)}%</span>
+          <span className="small mute">Generation {progress.generation} of {progress.generations} · {Math.round(progress.fraction * 100)}%</span>
         </div>
       )}
-      {error && <p className="err" role="alert">{error}</p>}
+      {error && <p className="err notice" role="alert">{error}</p>}
+
+      {scanPanel}
+      {children}
 
       {result && (
-        <div className="results">
+        <section className="results" ref={resultsRef} aria-labelledby="results-title">
+          <h2 id="results-title" className="eyebrow">Results</h2>
           <p className={`summary${goal && result.targetReached ? ' win' : ''}`}>{summary}</p>
-          {resultKey !== key && <p className="small mute">Your clones or settings changed since this result. Calculate again to update it.</p>}
+          {resultKey !== key && <p className="small mute">Your clones or options changed since this result. Calculate again to update it.</p>}
           <ol className="result-list">
             {result.results.map((r, i) => (
               <li key={r.record.genome} className={open === i ? 'open' : ''}>
@@ -142,8 +140,9 @@ export function Calculator({ genomes, owned, settings, target, setTarget, openSe
                       {r.path.length} step{r.path.length > 1 ? 's' : ''} · hardest {pct(r.hardestStep)}
                     </span>
                   </span>
-                  {r.matchesTarget && <span className="tag bred">goal</span>}
+                  {r.matchesTarget && <span className="tag bred">target</span>}
                   <span className="score">{r.score}</span>
+                  <span className="chev" aria-hidden="true" />
                 </button>
                 {open === i && <PathView path={r.path} owned={owned} onAdd={onAddBred} />}
               </li>
@@ -152,8 +151,8 @@ export function Calculator({ genomes, owned, settings, target, setTarget, openSe
           <p className="small mute">
             Checked {result.checked.toLocaleString()} plantings over {result.generationsRun} generation{result.generationsRun > 1 ? 's' : ''}, {result.reachable.toLocaleString()} new clones reachable.
           </p>
-        </div>
+        </section>
       )}
-    </section>
+    </>
   );
 }

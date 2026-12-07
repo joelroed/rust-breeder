@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator } from './components/Calculator';
 import { ClonePanel } from './components/ClonePanel';
+import { Guide } from './components/Guide';
+import { LinkIcon, MonitorIcon } from './components/Icons';
 import { ManualCross } from './components/ManualCross';
+import { ScanPanel } from './components/ScannerBox';
 import { SettingsDialog } from './components/SettingsDialog';
+import { useScanner } from './components/useScanner';
 import { isGenome } from './engine/genes';
-import { clonesFromHash, DEFAULT_SETTINGS, sanitizeClones, sanitizeSettings, sanitizeTarget, type Clone } from './state/model';
+import { clonesFromHash, clonesToHash, DEFAULT_SETTINGS, sanitizeClones, sanitizeSettings, sanitizeTarget, type Clone } from './state/model';
 import { usePersistentState } from './state/persist';
 
-type Tab = 'calc' | 'manual';
+type Tab = 'calc' | 'manual' | 'guide';
+
+const TABS: [Tab, string][] = [['calc', 'Calculator'], ['manual', 'Manual cross'], ['guide', 'Guide']];
 
 export function App() {
   const [clones, setClones] = usePersistentState<Clone[]>('clones', [], sanitizeClones);
@@ -58,70 +64,98 @@ export function App() {
   const enabled = useMemo(() => clones.filter((c) => c.enabled).map((c) => c.genome), [clones]);
   const owned = useMemo(() => new Set(clones.map((c) => c.genome)), [clones]);
 
+  const scan = useScanner((g, check) => (addGenomes([g], 'scan', check).added ? 'new' : 'dupe'), settings.sound);
+
   const addBred = (genome: string) => {
     const r = addGenomes([genome], 'bred');
     notify(r.added ? `${genome} added to your clones.` : `${genome} is already in your clones.`);
   };
 
+  const copyLink = async () => {
+    const value = `${location.origin}${location.pathname}${clonesToHash(clones.map((c) => c.genome))}`;
+    try {
+      await navigator.clipboard.writeText(value);
+      notify('Share link copied. Anyone who opens it can import your clones.');
+    } catch {
+      notify('Could not copy. Your browser blocked clipboard access.');
+    }
+  };
+
   return (
     <>
       <header className="top">
-        <div className="brand">
-          <img src="/favicon.svg" alt="" width={32} height={32} />
-          <h1>Rust Breeder</h1>
+        <div className="top-inner">
+          <a className="brand" href="./" onClick={(e) => { e.preventDefault(); setTab('calc'); }}>
+            <img src="/favicon.svg" alt="" width={40} height={40} />
+            <h1>Rust Breeder</h1>
+          </a>
+          <nav className="nav" role="tablist" aria-label="Pages">
+            {TABS.map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
+            ))}
+          </nav>
+          <div className="top-actions">
+            <button type="button" className="primary" onClick={copyLink} disabled={!clones.length} title={clones.length ? 'Copy a link with your clone list' : 'Add clones first'}>
+              Share link <LinkIcon />
+            </button>
+          </div>
         </div>
-        <nav className="tabs" role="tablist" aria-label="Tools">
-          <button type="button" role="tab" aria-selected={tab === 'calc'} onClick={() => setTab('calc')}>Calculator</button>
-          <button type="button" role="tab" aria-selected={tab === 'manual'} onClick={() => setTab('manual')}>Manual cross</button>
-          <button type="button" onClick={() => setSettingsOpen(true)}>Settings</button>
-        </nav>
       </header>
 
-      {linkImport.length > 0 && (
-        <div className="banner" role="region" aria-label="Import from link">
-          <span>This link contains {linkImport.length} clone{linkImport.length > 1 ? 's' : ''}. Add them to your list?</span>
-          <div className="row">
-            <button type="button" className="primary" onClick={() => { const r = addGenomes(linkImport, 'link'); notify(`Imported ${r.added}${r.dupes ? `, ${r.dupes} you already had` : ''}.`); setLinkImport([]); }}>Import</button>
-            <button type="button" className="ghost" onClick={() => setLinkImport([])}>Dismiss</button>
+      <main className="page">
+        {linkImport.length > 0 && (
+          <div className="banner" role="region" aria-label="Import from link">
+            <span>This link contains {linkImport.length} clone{linkImport.length > 1 ? 's' : ''}. Add them to your list?</span>
+            <div className="row">
+              <button type="button" className="primary" onClick={() => { const r = addGenomes(linkImport, 'link'); notify(`Imported ${r.added}${r.dupes ? `, ${r.dupes} you already had` : ''}.`); setLinkImport([]); }}>Import</button>
+              <button type="button" className="ghost" onClick={() => setLinkImport([])}>Dismiss</button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <main className="layout">
-        <ClonePanel
-          clones={clones}
-          scores={settings.scores}
-          sound={settings.sound}
-          notify={notify}
-          onAdd={addGenomes}
-          onRemove={(g) => setClones((l) => l.filter((c) => c.genome !== g))}
-          onToggle={(g) => setClones((l) => l.map((c) => (c.genome === g ? { ...c, enabled: !c.enabled } : c)))}
-          onSetAll={(on) => setClones((l) => l.map((c) => ({ ...c, enabled: on })))}
-          onEdit={editClone}
-          onClear={() => setClones([])}
-        />
-        <div>
-          <div hidden={tab !== 'calc'}>
-            <Calculator
-              genomes={enabled}
-              owned={owned}
-              settings={settings}
+        <div hidden={tab !== 'calc'}>
+          <Calculator
+            genomes={enabled}
+            owned={owned}
+            settings={settings}
+            target={target}
+            openSettings={() => setSettingsOpen(true)}
+            onAddBred={addBred}
+            scanButton={
+              <button
+                type="button"
+                className={scan.scanning ? 'live' : ''}
+                onClick={scan.scanning ? scan.stop : scan.start}
+                disabled={!scan.supported}
+                title={scan.supported ? 'Read genes straight from the Rust window' : 'Scanning needs a desktop browser (Chrome, Edge or Firefox) on an https site.'}
+              >
+                {scan.scanning ? 'Stop scan' : 'Scan Rust'} <MonitorIcon />
+              </button>
+            }
+            scanPanel={<ScanPanel scan={scan} />}
+          >
+            <ClonePanel
+              clones={clones}
+              scores={settings.scores}
               target={target}
               setTarget={setTarget}
-              openSettings={() => setSettingsOpen(true)}
-              onAddBred={addBred}
+              notify={notify}
+              onAdd={addGenomes}
+              onRemove={(g) => setClones((l) => l.filter((c) => c.genome !== g))}
+              onToggle={(g) => setClones((l) => l.map((c) => (c.genome === g ? { ...c, enabled: !c.enabled } : c)))}
+              onSetAll={(on) => setClones((l) => l.map((c) => ({ ...c, enabled: on })))}
+              onEdit={editClone}
+              onClear={() => setClones([])}
             />
-          </div>
-          <div hidden={tab !== 'manual'}>
-            <ManualCross suggestions={clones.map((c) => c.genome)} onAdd={addBred} />
-          </div>
+          </Calculator>
+        </div>
+        <div hidden={tab !== 'manual'}>
+          <ManualCross suggestions={clones.map((c) => c.genome)} onAdd={addBred} />
+        </div>
+        <div hidden={tab !== 'guide'}>
+          <Guide />
         </div>
       </main>
-
-      <footer className="foot small mute">
-        Green genes (G, Y, H) weigh 0.6 and red genes (W, X) weigh 1.0 per neighbour; the heaviest gene wins each slot and ties are random.
-        Your clones are saved in this browser only.
-      </footer>
 
       <SettingsDialog open={settingsOpen} settings={settings} onChange={setSettings} onClose={() => setSettingsOpen(false)} />
 
