@@ -9,7 +9,7 @@ import { PlanPanel } from './components/PlanPanel';
 import { ScanPanel } from './components/ScannerBox';
 import { SettingsDialog } from './components/SettingsDialog';
 import { usePip } from './components/usePip';
-import { useScanner } from './components/useScanner';
+import { useScanner, type ScanHit, type ScanOutcome } from './components/useScanner';
 import { isGenome } from './engine/genes';
 import type { RankedResult } from './engine/planner';
 import {
@@ -17,8 +17,10 @@ import {
   DEFAULT_SETTINGS,
   libraryFrom,
   linkFromHash,
+  newId,
   newList,
   plantName,
+  routeScan,
   sanitizeClones,
   sanitizeLibrary,
   sanitizeSettings,
@@ -69,9 +71,9 @@ export function App() {
 
   const setClones = useCallback((fn: (c: Clone[]) => Clone[]) => updateList((l) => ({ ...l, clones: fn(l.clones) })), [updateList]);
 
-  const addGenomes = useCallback((genomes: string[], source: Clone['source'], check = false) => {
+  const addGenomes = useCallback((genomes: string[], source: Clone['source'], check = false, listId?: string) => {
     const lib = libraryRef.current;
-    const current = lib.lists.find((l) => l.id === lib.active) ?? lib.lists[0]!;
+    const current = lib.lists.find((l) => l.id === (listId ?? lib.active)) ?? lib.lists[0]!;
     const have = new Set(current.clones.map((c) => c.genome));
     const now = Date.now();
     const fresh = [...new Set(genomes)].filter((g) => isGenome(g) && !have.has(g));
@@ -83,8 +85,27 @@ export function App() {
         return { ...l, clones: [...l.clones, ...added.filter((c) => !known.has(c.genome))] };
       }, current.id);
     }
-    return { added: fresh.length, dupes: genomes.length - fresh.length };
+    return { added: fresh.length, dupes: genomes.length - fresh.length, list: current.name };
   }, [updateList]);
+
+  // Scanned clones go into the list for the plant named in game, which becomes the active list.
+  const sortScans = settings.sortScans;
+  const addScanned = useCallback((hit: ScanHit): ScanOutcome => {
+    let listId: string | undefined;
+    if (sortScans && hit.plant) {
+      const plant = hit.plant;
+      const id = newId();
+      const routed = routeScan(libraryRef.current, plant, id);
+      listId = routed.listId;
+      if (routed.lib !== libraryRef.current) {
+        libraryRef.current = routed.lib;
+        setLibrary((lib) => routeScan(lib, plant, id).lib);
+      }
+      if (routed.created) notify(`Made a new list for ${plantName(plant).toLowerCase()} clones.`);
+    }
+    const r = addGenomes([hit.genome], 'scan', hit.check, listId);
+    return { result: r.added ? 'new' : 'dupe', list: r.list };
+  }, [sortScans, addGenomes, setLibrary, notify]);
 
   const editClone = (from: string, to: string) => {
     if (clones.some((c) => c.genome === to)) {
@@ -112,7 +133,7 @@ export function App() {
   const owned = useMemo(() => new Set(clones.map((c) => c.genome)), [clones]);
   const have = useMemo(() => new Map(clones.map((c) => [c.genome, c.count ?? 1])), [clones]);
 
-  const scan = useScanner((g, check) => (addGenomes([g], 'scan', check).added ? 'new' : 'dupe'), settings.sound);
+  const scan = useScanner(addScanned, settings.sound);
   const pip = usePip();
 
   const addBred = (genome: string) => {

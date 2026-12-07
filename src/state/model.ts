@@ -65,6 +65,8 @@ export interface Settings {
   repeat: boolean;
   scores: GeneScores;
   sound: boolean;
+  /** File scanned clones into the list for their plant, read from the item name. */
+  sortScans: boolean;
 }
 
 const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
@@ -79,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
   repeat: true,
   scores: { ...DEFAULT_SCORES },
   sound: true,
+  sortScans: true,
 };
 
 const clamp = (v: unknown, lo: number, hi: number, d: number): number =>
@@ -101,6 +104,7 @@ export function sanitizeSettings(raw: unknown): Settings | null {
     repeat: typeof r.repeat === 'boolean' ? r.repeat : d.repeat,
     scores,
     sound: typeof r.sound === 'boolean' ? r.sound : d.sound,
+    sortScans: typeof r.sortScans === 'boolean' ? r.sortScans : d.sortScans,
   };
 }
 
@@ -151,6 +155,25 @@ export const newId = (): string =>
 
 export function newList(name: string, plant: Plant, clones: Clone[] = []): CloneList {
   return { id: newId(), name: name.trim().slice(0, 40) || plantName(plant), plant, clones, created: Date.now() };
+}
+
+/**
+ * Pick the list a scanned clone of `plant` belongs in and make it active:
+ * the active list if it's for that plant, else the newest list for it. An
+ * empty list without a plant is claimed; otherwise a new list is made, with
+ * id `id` (passed in so a repeated call gives the same result).
+ */
+export function routeScan(lib: Library, plant: Plant, id: string): { lib: Library; listId: string; created: boolean } {
+  const active = lib.lists.find((l) => l.id === lib.active) ?? lib.lists[0];
+  if (active?.plant === plant) return { lib, listId: active.id, created: false };
+  const existing = lib.lists.findLast((l) => l.plant === plant);
+  if (existing) return { lib: { ...lib, active: existing.id }, listId: existing.id, created: false };
+  if (active && active.plant === 'other' && active.clones.length === 0) {
+    const name = active.name === 'My clones' ? plantName(plant) : active.name;
+    return { lib: { ...lib, lists: lib.lists.map((l) => (l === active ? { ...l, plant, name } : l)) }, listId: active.id, created: false };
+  }
+  const made = { ...newList(plantName(plant), plant, []), id };
+  return { lib: { active: id, lists: [...lib.lists, made] }, listId: id, created: true };
 }
 
 export function sanitizeLibrary(raw: unknown): Library | null {

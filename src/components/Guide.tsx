@@ -18,7 +18,8 @@ export function Guide() {
         <p>
           Rust only crossbreeds plants of the same kind, so keep one list per plant: hemp, corn, each berry colour and so on.
           Pick the active list with the switcher above the clone box, and manage lists on the <b>Saved</b> tab.
-          Calculations, scans and share links all use the active list, and each list keeps its own pinned plan.
+          Calculations and share links use the active list, and each list keeps its own pinned plan.
+          The scanner reads the item name in game and files each clone into the list for its plant, making one if needed.
         </p>
       </section>
 
@@ -36,6 +37,7 @@ export function Guide() {
         <ol>
           <li>Press <b>Scan Rust</b> and share the <b>Rust window</b> (or the whole screen).</li>
           <li>In Rust, click seeds or clones in your inventory or a box, or look at planted plants. Each one is added within a second, and ones you already have are skipped.</li>
+          <li>Clicked seeds and clones are sorted by plant: the scanner reads the name above the genes, such as <i>Red Berry Clone</i>, and switches to that plant's list. This needs the game in English. When there is no name to read, clones go to the active list. You can turn sorting off in <b>Options</b>.</li>
           <li>It works at any resolution and UI scale, and finds the gene tiles anywhere on screen. Windows HDR changes colours, so turn it off if nothing is found.</li>
           <li>Chrome or Edge work best: they keep scanning at full speed while you're in the game. Firefox slows down to about one read a second.</li>
           <li>In Chrome or Edge, press <b>Pop out</b> to move the scanner into a small window that stays on top of Rust. It shows each clone as it's added and your plan's next step. Run Rust in windowed or borderless mode so the window can stay visible.</li>

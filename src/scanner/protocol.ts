@@ -1,6 +1,17 @@
+import type { Plant } from '../state/model';
+
 /** Messages from the scan worker (and the fallback loop) to the app. */
 export type ScanMessage =
-  | { type: 'reading'; genome: string; confidence: number; preview: ImageBitmap | null }
+  | {
+      type: 'reading';
+      genome: string;
+      confidence: number;
+      /** The plant named above the genes, if we recognised it. */
+      plant: Plant | null;
+      /** Some text was found where the item name goes (so a null plant is an unknown name, not a missing one). */
+      named: boolean;
+      preview: ImageBitmap | null;
+    }
   | { type: 'empty' }
   | { type: 'error'; message: string };
 

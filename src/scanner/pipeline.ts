@@ -1,5 +1,6 @@
-import { detectStrip } from './detect';
+import { detectStrip, type Strip } from './detect';
 import { readTiles, scaleStrip, type Reading } from './read';
+import { readPlant, stripPitch, titleArea, type PlantRead } from './title';
 
 type AnyCanvas = OffscreenCanvas | HTMLCanvasElement;
 type Ctx = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
@@ -22,6 +23,8 @@ export interface FrameRead {
   reading: Reading | null;
   /** Canvas holding the cropped gene strip, for a preview. */
   crop: AnyCanvas;
+  /** Which plant, from the item name above the genes. */
+  plant: PlantRead;
 }
 
 /**
@@ -33,6 +36,8 @@ export class FrameReader {
   private detCtx = ctx2d(this.det);
   private crop = makeCanvas(1, 1);
   private cropCtx = ctx2d(this.crop);
+  private title = makeCanvas(1, 1);
+  private titleCtx = ctx2d(this.title);
 
   constructor(private maxDetectWidth = 1920) {}
 
@@ -59,6 +64,24 @@ export class FrameReader {
     this.crop.height = ch;
     this.cropCtx.drawImage(source, x0, y0, cw, ch, 0, 0, cw, ch);
     const local = scaleStrip(strip, 1 / k, x0, y0);
-    return { reading: readTiles(this.cropCtx.getImageData(0, 0, cw, ch), local), crop: this.crop };
+    const reading = readTiles(this.cropCtx.getImageData(0, 0, cw, ch), local);
+    return { reading, crop: this.crop, plant: reading ? this.readPlant(source, full, width, height) : { found: false, plant: null } };
+  }
+
+  /** Read the item name at full resolution, from the area above the strip. */
+  private readPlant(source: CanvasImageSource, strip: Strip, width: number, height: number): PlantRead {
+    const area = titleArea(strip);
+    const x0 = Math.max(0, Math.floor(area.x));
+    const y0 = Math.max(0, Math.floor(area.y));
+    const tw = Math.min(width, Math.ceil(area.x + area.w)) - x0;
+    const th = Math.min(height, Math.ceil(area.y + area.h)) - y0;
+    if (tw < 20 || th < 6) return { found: false, plant: null };
+    if (this.title.width !== tw || this.title.height !== th) {
+      this.title.width = tw;
+      this.title.height = th;
+    }
+    this.titleCtx.drawImage(source, x0, y0, tw, th, 0, 0, tw, th);
+    const local = { ...area, x: area.x - x0, y: area.y - y0 };
+    return readPlant(this.titleCtx.getImageData(0, 0, tw, th), local, stripPitch(strip));
   }
 }

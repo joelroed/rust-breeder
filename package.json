@@ -11,7 +11,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "templates": "tsx scripts/build-templates.ts",
+    "templates": "tsx scripts/build-templates.ts && tsx scripts/build-titles.ts",
     "deploy": "npm run build && npx wrangler pages deploy dist --project-name rust-breeder",
     "check": "npm run typecheck && npm test && npm run build"
   },
@@ -21,6 +21,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@fontsource/roboto-condensed": "^5.3.1",
     "@types/node": "^24.0.0",
     "@types/pngjs": "^6.0.5",
     "@types/react": "^19.2.2",

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { canScanScreen, ScreenScanner } from '../scanner/scanner';
 import type { ScanMessage } from '../scanner/protocol';
+import type { Plant } from '../state/model';
 import { blip, unlockAudio } from '../state/sound';
 
 /** Readings must repeat this many times in a row before we trust them. */
@@ -8,10 +9,26 @@ const STABLE_READS = 2;
 const LOW_CONFIDENCE = 0.15;
 const LOOKING = 'Looking for genes. Click a seed or look at a plant in Rust.';
 
-export interface Recent {
+export interface ScanHit {
   genome: string;
-  result: 'new' | 'dupe';
+  /** Low confidence in the letters: flag the clone for checking. */
   check: boolean;
+  /** The plant named above the genes, if recognised. */
+  plant: Plant | null;
+  /** An item name was there but we didn't recognise it. */
+  unknownName: boolean;
+}
+
+export interface ScanOutcome {
+  result: 'new' | 'dupe';
+  /** Name of the list the clone went to. */
+  list: string;
+}
+
+export interface Recent extends ScanOutcome {
+  genome: string;
+  check: boolean;
+  unknownName: boolean;
   at: number;
 }
 
@@ -26,7 +43,7 @@ export interface Scanner {
   stop: () => void;
 }
 
-export function useScanner(onScan: (genome: string, check: boolean) => 'new' | 'dupe', sound: boolean): Scanner {
+export function useScanner(onScan: (hit: ScanHit) => ScanOutcome, sound: boolean): Scanner {
   const [scanning, setScanning] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -61,16 +78,19 @@ export function useScanner(onScan: (genome: string, check: boolean) => 'new' | '
       }
       m.preview.close();
     }
-    s.streak = m.genome === s.last ? s.streak + 1 : 1;
-    s.last = m.genome;
+    // The genes and the item name must both read the same twice in a row.
+    const key = `${m.genome}|${m.plant ?? ''}`;
+    s.streak = key === s.last ? s.streak + 1 : 1;
+    s.last = key;
+    if (s.accepted === key) return; // Keep showing where it went.
     setStatus(`Reading ${m.genome}…`);
-    if (s.streak < STABLE_READS || s.accepted === m.genome) return;
-    s.accepted = m.genome;
-    const check = m.confidence < LOW_CONFIDENCE;
-    const result = cb.current.onScan(m.genome, check);
-    if (cb.current.sound) blip(result);
-    setStatus(result === 'new' ? `Added ${m.genome}` : `Already have ${m.genome}`);
-    setRecent((r) => [{ genome: m.genome, result, check, at: Date.now() }, ...r].slice(0, 6));
+    if (s.streak < STABLE_READS) return;
+    s.accepted = key;
+    const hit: ScanHit = { genome: m.genome, check: m.confidence < LOW_CONFIDENCE, plant: m.plant, unknownName: m.named && !m.plant };
+    const out = cb.current.onScan(hit);
+    if (cb.current.sound) blip(out.result);
+    setStatus(out.result === 'new' ? `Added ${m.genome} to ${out.list}` : `Already have ${m.genome} in ${out.list}`);
+    setRecent((r) => [{ ...out, genome: m.genome, check: hit.check, unknownName: hit.unknownName, at: Date.now() }, ...r].slice(0, 6));
   }, []);
 
   const start = useCallback(async () => {
@@ -95,4 +115,10 @@ export function useScanner(onScan: (genome: string, check: boolean) => 'new' | '
   const stop = useCallback(() => scanner.current?.stop(), []);
 
   return { supported: canScanScreen(), scanning, status, error, recent, canvas, start, stop };
+}
+
+/** Short note for a recent scan, such as "added to Red berry". */
+export function recentLabel(r: Recent): string {
+  const base = r.result === 'new' ? `added to ${r.list}${r.check ? ', check it' : ''}` : `already in ${r.list}`;
+  return r.unknownName ? `${base} (item name not recognised)` : base;
 }

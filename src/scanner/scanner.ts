@@ -62,7 +62,7 @@ export class ScreenScanner {
           const res = reader.read(video, video.videoWidth, video.videoHeight);
           if (res?.reading) {
             const preview = await createImageBitmap(res.crop);
-            this.onMessage({ type: 'reading', genome: res.reading.genome, confidence: res.reading.confidence, preview });
+            this.onMessage({ type: 'reading', genome: res.reading.genome, confidence: res.reading.confidence, plant: res.plant.plant, named: res.plant.found, preview });
           } else this.onMessage({ type: 'empty' });
         } catch (err) {
           this.onMessage({ type: 'error', message: err instanceof Error ? err.message : String(err) });

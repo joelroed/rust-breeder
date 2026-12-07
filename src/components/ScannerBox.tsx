@@ -1,5 +1,5 @@
 import { Genes } from './Genes';
-import type { Scanner } from './useScanner';
+import { recentLabel, type Scanner } from './useScanner';
 
 /** Live scanner feedback shown under the toolbar. The start/stop button lives in the toolbar. */
 export function ScanPanel({ scan }: { scan: Scanner }) {
@@ -21,7 +21,7 @@ export function ScanPanel({ scan }: { scan: Scanner }) {
           {scan.recent.map((r) => (
             <li key={r.at}>
               <Genes genome={r.genome} size="sm" />
-              <span className="small mute">{r.result === 'new' ? (r.check ? 'added, check it' : 'added') : 'already had'}</span>
+              <span className="small mute">{recentLabel(r)}</span>
             </li>
           ))}
         </ul>

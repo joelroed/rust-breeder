@@ -3,7 +3,7 @@ import { nextStep, seedsFor } from '../engine/plan';
 import { plantName, type CloneList } from '../state/model';
 import { Genes } from './Genes';
 import { MonitorIcon, StopIcon } from './Icons';
-import type { Scanner } from './useScanner';
+import { recentLabel, type Scanner } from './useScanner';
 
 interface Props {
   win: Window;
@@ -44,7 +44,7 @@ export function FloatingScanner({ win, scan, list, onClose }: Props) {
           {scan.recent.map((r) => (
             <li key={r.at} className={r.result}>
               <Genes genome={r.genome} size="sm" />
-              <span className="small mute">{r.result === 'new' ? (r.check ? 'added, check it' : 'added') : 'already had'}</span>
+              <span className="small mute">{recentLabel(r)}</span>
             </li>
           ))}
         </ul>
