@@ -28,21 +28,13 @@ npm run check        # typecheck + tests + production build
 
 The scanner needs a secure context. `localhost` counts, so it works in dev.
 
-## Deploy to Cloudflare Pages (free)
+## Deployment
 
-**Option A: from GitHub (auto-deploys on every push)**
+Live at **https://rust-breeder.pages.dev**. The Cloudflare Pages project `rust-breeder` is connected to this GitHub repo:
 
-1. Push this folder to a GitHub repo.
-2. In the Cloudflare dashboard go to **Workers & Pages → Create → Pages → Connect to Git**, then pick the repo.
-3. Set the build command to `npm run build`, the output directory to `dist`, and the environment variable `NODE_VERSION` to `22`.
-4. Deploy. You get `https://<project>.pages.dev`.
-
-**Option B: straight from your PC**
-
-```powershell
-npx wrangler login
-npm run deploy       # builds and uploads dist/ to a Pages project called rust-breeder
-```
+- Every push to `main` builds (`npm run build`, output `dist/`) and goes live in about 30 seconds.
+- Pushes to other branches get their own preview URL.
+- `.node-version` pins the build to Node 22.
 
 `public/_headers` sets a strict Content-Security-Policy and allows screen capture only for the site itself.
 
