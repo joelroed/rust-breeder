@@ -52,3 +52,27 @@ export function scaled(src: Img, k: number): Img {
   }
   return { width: w, height: h, data };
 }
+
+/**
+ * In game-inventory.png the selected slot spans x 101..190, y 6..95 and its
+ * "x2" ends at x 185, y 89. Replace it with `mask` (white on black, from
+ * make-titles.py), or with nothing for a single item.
+ */
+export function withCount(base: Img, maskFile: string | null): Img {
+  const img = { width: base.width, height: base.height, data: Uint8ClampedArray.from(base.data) };
+  const W = img.width;
+  const blue = [38, 96, 142];
+  for (let y = 66; y < 93; y++) for (let x = 150; x < 189; x++) for (let c = 0; c < 3; c++) img.data[(y * W + x) * 4 + c] = blue[c]!;
+  if (!maskFile) return img;
+  const m = PNG.sync.read(readFileSync(join(dir, 'counts', maskFile)));
+  const ink = [157, 170, 190];
+  const ox = 186 - m.width, oy = 90 - m.height;
+  for (let y = 0; y < m.height; y++) {
+    for (let x = 0; x < m.width; x++) {
+      const a = m.data[(y * m.width + x) * 4]! / 255;
+      const p = ((oy + y) * W + ox + x) * 4;
+      for (let c = 0; c < 3; c++) img.data[p + c] = (1 - a) * img.data[p + c]! + a * ink[c]!;
+    }
+  }
+  return img;
+}

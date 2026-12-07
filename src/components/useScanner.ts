@@ -17,12 +17,17 @@ export interface ScanHit {
   plant: Plant | null;
   /** An item name was there but we didn't recognise it. */
   unknownName: boolean;
+  /** Stack size in the clicked slot, if there was one. */
+  count: number | null;
 }
 
 export interface ScanOutcome {
-  result: 'new' | 'dupe';
+  /** 'updated': already in the list, but its number of copies changed. */
+  result: 'new' | 'dupe' | 'updated';
   /** Name of the list the clone went to. */
   list: string;
+  /** Copies now recorded. */
+  copies: number;
 }
 
 export interface Recent extends ScanOutcome {
@@ -78,18 +83,22 @@ export function useScanner(onScan: (hit: ScanHit) => ScanOutcome, sound: boolean
       }
       m.preview.close();
     }
-    // The genes and the item name must both read the same twice in a row.
-    const key = `${m.genome}|${m.plant ?? ''}`;
+    // The genes, item name and stack size must all read the same twice in a row.
+    const key = `${m.genome}|${m.plant ?? ''}|${m.count ?? ''}`;
     s.streak = key === s.last ? s.streak + 1 : 1;
     s.last = key;
     if (s.accepted === key) return; // Keep showing where it went.
     setStatus(`Reading ${m.genome}…`);
     if (s.streak < STABLE_READS) return;
     s.accepted = key;
-    const hit: ScanHit = { genome: m.genome, check: m.confidence < LOW_CONFIDENCE, plant: m.plant, unknownName: m.named && !m.plant };
+    const hit: ScanHit = { genome: m.genome, check: m.confidence < LOW_CONFIDENCE, plant: m.plant, unknownName: m.named && !m.plant, count: m.count };
     const out = cb.current.onScan(hit);
-    if (cb.current.sound) blip(out.result);
-    setStatus(out.result === 'new' ? `Added ${m.genome} to ${out.list}` : `Already have ${m.genome} in ${out.list}`);
+    if (cb.current.sound) blip(out.result === 'dupe' ? 'dupe' : 'new');
+    setStatus(
+      out.result === 'new' ? `Added ${m.genome} ×${out.copies} to ${out.list}`
+      : out.result === 'updated' ? `${m.genome} in ${out.list} is now ×${out.copies}`
+      : `Already have ${m.genome} ×${out.copies} in ${out.list}`,
+    );
     setRecent((r) => [{ ...out, genome: m.genome, check: hit.check, unknownName: hit.unknownName, at: Date.now() }, ...r].slice(0, 6));
   }, []);
 
@@ -119,6 +128,9 @@ export function useScanner(onScan: (hit: ScanHit) => ScanOutcome, sound: boolean
 
 /** Short note for a recent scan, such as "added to Red berry". */
 export function recentLabel(r: Recent): string {
-  const base = r.result === 'new' ? `added to ${r.list}${r.check ? ', check it' : ''}` : `already in ${r.list}`;
+  const base =
+    r.result === 'new' ? `×${r.copies} added to ${r.list}${r.check ? ', check it' : ''}`
+    : r.result === 'updated' ? `now ×${r.copies} in ${r.list}`
+    : `already in ${r.list}`;
   return r.unknownName ? `${base} (item name not recognised)` : base;
 }

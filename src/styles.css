@@ -161,7 +161,7 @@ input::placeholder, textarea::placeholder { color: #8e8e8e; }
 .clones li:hover { background: var(--surface-2); }
 .clones li.off .genes { opacity: 0.35; }
 .clones input[type='checkbox'] { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--acc); }
-.clones .score { width: 2.5em; text-align: right; }
+.clones .score { width: 4.5em; text-align: right; white-space: nowrap; }
 .clones .x { margin-left: auto; min-height: 30px; padding: 0 10px; font-size: 20px; letter-spacing: 0; color: var(--mute); }
 .box-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; }
 .box-tools button { min-height: 30px; padding: 0 10px; font-size: 12px; }

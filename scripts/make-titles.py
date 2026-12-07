@@ -1,7 +1,8 @@
 """
-Dev tool: renders the item names the scanner can recognise (the title above
-the item info panel in Rust) in the game's UI font, Roboto Condensed Bold.
-`npm run templates` then turns these PNGs into src/scanner/titles.json.
+Dev tool: renders what the scanner reads besides genes, in the game's UI font
+(Roboto Condensed Bold): the item names it recognises (the title above the item
+info panel) and the digits of stack counts ("x2" in the clicked slot).
+`npm run templates` then turns these PNGs into src/scanner/titles.json and digits.json.
 
 Also writes title masks for other plants into the test fixtures, so tests can
 paint them onto the real capture in place of its own title.
@@ -57,3 +58,17 @@ for name in ["HEMP SEED", "YELLOW BERRY CLONE", "WHITE BERRY SEED", "BLACK BERRY
     m = render(name, 26)
     m.resize((round(m.width * 1.055), m.height), Image.LANCZOS).save(FIXTURES / f"{name.replace(' ', '_').lower()}.png")
 print("titles written to", OUT, "and", FIXTURES)
+
+# Stack counts ("x2") in the corner of the selected slot: digits in the same font, light on the slot's blue.
+DIGITS = Path(__file__).parent / "digits"
+DIGITS.mkdir(exist_ok=True)
+for old in DIGITS.glob("*.png"):
+    old.unlink()
+for px in [10, 12, 14, 17, 20, 26, 34]:
+    for d in "0123456789":
+        f = ImageFont.truetype(str(FONT), px * 4)
+        l, t, r, b = f.getbbox(d)
+        big = Image.new("RGB", (r - l + 16, b - t + 16), (38, 96, 142))
+        ImageDraw.Draw(big).text((8 - l, 8 - t), d, font=f, fill=(160, 175, 190))
+        big.resize((max(1, big.width // 4), max(1, big.height // 4)), Image.LANCZOS).save(DIGITS / f"{px}_{d}.png")
+print("digits written to", DIGITS)

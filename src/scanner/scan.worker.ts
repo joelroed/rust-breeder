@@ -33,7 +33,7 @@ ctx.onmessage = async (e: MessageEvent<WorkerCommand>) => {
         const res = reader.read(frame, frame.displayWidth, frame.displayHeight);
         if (res?.reading) {
           const preview = await createImageBitmap(res.crop);
-          post({ type: 'reading', genome: res.reading.genome, confidence: res.reading.confidence, plant: res.plant.plant, named: res.plant.found, preview }, [preview]);
+          post({ type: 'reading', genome: res.reading.genome, confidence: res.reading.confidence, plant: res.plant.plant, named: res.plant.found, count: res.count, preview }, [preview]);
         } else post({ type: 'empty' });
       } finally {
         frame.close();

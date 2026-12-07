@@ -27,8 +27,9 @@ export function Guide() {
         <h2 className="eyebrow">Seeds and copies</h2>
         <p>
           Each step says how many seeds to plant to be 95% sure of at least one hit. A 50% step needs 5 seeds and a 25% step needs 11.
-          Neighbours aren't used up by crossbreeding, but a step can need several copies of the same clone at once. Set <b>×N</b> on a clone
-          to the copies you have, and results tell you what to clone before you start.
+          Neighbours aren't used up by crossbreeding, but a step can need several copies of the same clone at once. <b>×N</b> on a clone
+          is how many copies you have, and results tell you what to clone before you start. The scanner reads it from the stack you click
+          (the number in the corner of the highlighted slot), so click the clone again after you split or plant some. For typed clones, set it yourself.
         </p>
       </section>
 

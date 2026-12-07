@@ -1,5 +1,7 @@
-import { detectStrip, type Strip } from './detect';
+import { detectStrip } from './detect';
+import type { Rect } from './image';
 import { readTiles, scaleStrip, type Reading } from './read';
+import { findSelectedSlot, readStackCount } from './stack';
 import { readPlant, stripPitch, titleArea, type PlantRead } from './title';
 
 type AnyCanvas = OffscreenCanvas | HTMLCanvasElement;
@@ -25,6 +27,8 @@ export interface FrameRead {
   crop: AnyCanvas;
   /** Which plant, from the item name above the genes. */
   plant: PlantRead;
+  /** Stack size in the clicked slot, or null if there is no clicked slot to read. */
+  count: number | null;
 }
 
 /**
@@ -36,8 +40,8 @@ export class FrameReader {
   private detCtx = ctx2d(this.det);
   private crop = makeCanvas(1, 1);
   private cropCtx = ctx2d(this.crop);
-  private title = makeCanvas(1, 1);
-  private titleCtx = ctx2d(this.title);
+  private part = makeCanvas(1, 1);
+  private partCtx = ctx2d(this.part);
 
   constructor(private maxDetectWidth = 1920) {}
 
@@ -51,7 +55,8 @@ export class FrameReader {
       this.det.height = dh;
     }
     this.detCtx.drawImage(source, 0, 0, dw, dh);
-    const strip = detectStrip(this.detCtx.getImageData(0, 0, dw, dh));
+    const detImg = this.detCtx.getImageData(0, 0, dw, dh);
+    const strip = detectStrip(detImg);
     if (!strip) return null;
 
     const full = scaleStrip(strip, 1 / k);
@@ -65,23 +70,30 @@ export class FrameReader {
     this.cropCtx.drawImage(source, x0, y0, cw, ch, 0, 0, cw, ch);
     const local = scaleStrip(strip, 1 / k, x0, y0);
     const reading = readTiles(this.cropCtx.getImageData(0, 0, cw, ch), local);
-    return { reading, crop: this.crop, plant: reading ? this.readPlant(source, full, width, height) : { found: false, plant: null } };
+    if (!reading) return { reading, crop: this.crop, plant: { found: false, plant: null }, count: null };
+
+    const pitch = stripPitch(full);
+    const title = this.cut(source, titleArea(full), width, height);
+    const plant = title ? readPlant(title.img, title.rect, pitch) : { found: false, plant: null };
+    // The clicked slot is found on the small copy, and its number read at full resolution.
+    const slot = findSelectedSlot(detImg, stripPitch(strip));
+    const corner = slot && this.cut(source, { x: slot.x / k, y: slot.y / k, w: slot.w / k, h: slot.h / k }, width, height);
+    const count = corner ? readStackCount(corner.img, corner.rect, pitch) : null;
+    return { reading, crop: this.crop, plant, count };
   }
 
-  /** Read the item name at full resolution, from the area above the strip. */
-  private readPlant(source: CanvasImageSource, strip: Strip, width: number, height: number): PlantRead {
-    const area = titleArea(strip);
-    const x0 = Math.max(0, Math.floor(area.x));
-    const y0 = Math.max(0, Math.floor(area.y));
-    const tw = Math.min(width, Math.ceil(area.x + area.w)) - x0;
-    const th = Math.min(height, Math.ceil(area.y + area.h)) - y0;
-    if (tw < 20 || th < 6) return { found: false, plant: null };
-    if (this.title.width !== tw || this.title.height !== th) {
-      this.title.width = tw;
-      this.title.height = th;
+  /** Copy `rect` of the frame at full resolution; returns it with `rect` in the copy's coordinates. */
+  private cut(source: CanvasImageSource, rect: Rect, width: number, height: number): { img: ImageData; rect: Rect } | null {
+    const x0 = Math.max(0, Math.floor(rect.x));
+    const y0 = Math.max(0, Math.floor(rect.y));
+    const w = Math.min(width, Math.ceil(rect.x + rect.w)) - x0;
+    const h = Math.min(height, Math.ceil(rect.y + rect.h)) - y0;
+    if (w < 6 || h < 6) return null;
+    if (this.part.width !== w || this.part.height !== h) {
+      this.part.width = w;
+      this.part.height = h;
     }
-    this.titleCtx.drawImage(source, x0, y0, tw, th, 0, 0, tw, th);
-    const local = { ...area, x: area.x - x0, y: area.y - y0 };
-    return readPlant(this.titleCtx.getImageData(0, 0, tw, th), local, stripPitch(strip));
+    this.partCtx.drawImage(source, x0, y0, w, h, 0, 0, w, h);
+    return { img: this.partCtx.getImageData(0, 0, w, h), rect: { ...rect, x: rect.x - x0, y: rect.y - y0 } };
   }
 }

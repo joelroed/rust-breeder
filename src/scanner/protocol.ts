@@ -10,6 +10,8 @@ export type ScanMessage =
       plant: Plant | null;
       /** Some text was found where the item name goes (so a null plant is an unknown name, not a missing one). */
       named: boolean;
+      /** Stack size in the slot you clicked, or null when there's no clicked slot (looking at a planted plant). */
+      count: number | null;
       preview: ImageBitmap | null;
     }
   | { type: 'empty' }

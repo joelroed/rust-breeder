@@ -24,10 +24,10 @@ interface Comp extends Rect {
  * with the same size and even spacing.
  */
 export function detectStrip(img: Img): Strip | null {
-  const comps = components(img);
+  const { comps, mask } = components(img);
   const tiles: Tile[] = [];
   const maxSide = img.height / 5;
-  for (const c of comps) {
+  for (const c of comps.flatMap((c) => splitAtNecks(c, mask, img.width))) {
     if (c.h < 6 || c.h > maxSide || c.w < 5) continue;
     if (c.count / (c.w * c.h) < 0.35) continue;
     const n = Math.round(c.w / c.h);
@@ -95,8 +95,45 @@ function sameRow(a: Rect, b: Rect): boolean {
   return Math.abs(ca - cb) < 0.3 * a.h && Math.abs(a.h - b.h) < 0.3 * a.h;
 }
 
+/**
+ * Round tiles are joined by small connector dots. At some scales the dots touch
+ * the tiles and the whole row becomes one blob. A blob too long to be one tile
+ * or an even run of touching tiles is split where it is only a pixel or two tall,
+ * which also trims a dot stuck to the side of a tile.
+ */
+function splitAtNecks(c: Comp, mask: Uint8Array, W: number): Comp[] {
+  const r = c.w / c.h;
+  const n = Math.round(r);
+  if (r < 1.4 || (n <= 6 && Math.abs(r - n) <= 0.3 * n)) return [c];
+  const cols = new Int32Array(c.w);
+  for (let y = c.y; y < c.y + c.h; y++) for (let x = 0; x < c.w; x++) if (mask[y * W + c.x + x] === c.cls) cols[x] = (cols[x] as number) + 1;
+  const thin = Math.max(2, 0.2 * c.h);
+  const out: Comp[] = [];
+  for (let x = 0; x < c.w; ) {
+    if ((cols[x] as number) <= thin) {
+      x++;
+      continue;
+    }
+    const a = x;
+    let count = 0;
+    while (x < c.w && (cols[x] as number) > thin) count += cols[x++] as number;
+    let y0 = c.y + c.h, y1 = c.y - 1;
+    for (let y = c.y; y < c.y + c.h; y++) {
+      for (let xx = a; xx < x; xx++) {
+        if (mask[y * W + c.x + xx] === c.cls) {
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+          break;
+        }
+      }
+    }
+    out.push({ x: c.x + a, y: y0, w: x - a, h: y1 - y0 + 1, cls: c.cls, count });
+  }
+  return out.length ? out : [c];
+}
+
 /** Connected components of green and red tile pixels (after a 1px dilation). */
-function components(img: Img): Comp[] {
+function components(img: Img): { comps: Comp[]; mask: Uint8Array } {
   const { width: W, height: H, data } = img;
   const raw = new Uint8Array(W * H);
   for (let i = 0, p = 0; i < raw.length; i++, p += 4) raw[i] = pixelClass(data[p] as number, data[p + 1] as number, data[p + 2] as number);
@@ -144,7 +181,7 @@ function components(img: Img): Comp[] {
     if (count < 4) continue;
     out.push({ x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1, cls: cls as 1 | 2, count });
   }
-  return mergeTouching(out).filter((c) => c.count >= 20);
+  return { comps: mergeTouching(out).filter((c) => c.count >= 20), mask };
 }
 
 /**

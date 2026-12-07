@@ -119,7 +119,7 @@ export function ClonePanel(p: Props) {
                   <li key={c.genome} className={c.enabled ? '' : 'off'}>
                     <input type="checkbox" checked={c.enabled} onChange={() => p.onToggle(c.genome)} aria-label={`Use ${c.genome} in calculations`} />
                     <Genes genome={c.genome} onChange={(g) => p.onEdit(c.genome, g)} />
-                    <span className="small mute score" title="Score">{genomeScore(c.genome, p.scores)}</span>
+                    <span className="small mute score" title="Gene score, used by Best score first">{genomeScore(c.genome, p.scores)} pts</span>
                     <label className="have" title="Copies you have">
                       <span aria-hidden="true">×</span>
                       <input
@@ -188,7 +188,7 @@ export function ClonePanel(p: Props) {
       {view === 'current' && (
         <p className="hint">
           {p.clones.length
-            ? 'Click a tile to change a gene, set ×N to the copies you have, and untick clones you don’t want planted.'
+            ? 'Click a tile to change a gene, and untick clones you don’t want planted. ×N is how many copies you have: scanning reads it from the stack you click, or set it yourself.'
             : 'Type 6 letters per clone (G Y H W X) and press Enter, paste a list, or use Scan Rust.'}
         </p>
       )}

@@ -71,21 +71,22 @@ export function App() {
 
   const setClones = useCallback((fn: (c: Clone[]) => Clone[]) => updateList((l) => ({ ...l, clones: fn(l.clones) })), [updateList]);
 
-  const addGenomes = useCallback((genomes: string[], source: Clone['source'], check = false, listId?: string) => {
+  const addGenomes = useCallback((genomes: string[], source: Clone['source'], check = false, listId?: string, count?: number) => {
     const lib = libraryRef.current;
     const current = lib.lists.find((l) => l.id === (listId ?? lib.active)) ?? lib.lists[0]!;
     const have = new Set(current.clones.map((c) => c.genome));
     const now = Date.now();
     const fresh = [...new Set(genomes)].filter((g) => isGenome(g) && !have.has(g));
     if (fresh.length) {
-      const added: Clone[] = fresh.map((genome, i) => ({ genome, enabled: true, source, check: check || undefined, added: now + i }));
+      const copies = count && count > 1 ? Math.min(99, count) : undefined;
+      const added: Clone[] = fresh.map((genome, i) => ({ genome, enabled: true, source, check: check || undefined, count: copies, added: now + i }));
       libraryRef.current = { ...lib, lists: lib.lists.map((l) => (l.id === current.id ? { ...l, clones: [...l.clones, ...added] } : l)) };
       updateList((l) => {
         const known = new Set(l.clones.map((c) => c.genome));
         return { ...l, clones: [...l.clones, ...added.filter((c) => !known.has(c.genome))] };
       }, current.id);
     }
-    return { added: fresh.length, dupes: genomes.length - fresh.length, list: current.name };
+    return { added: fresh.length, dupes: genomes.length - fresh.length, list: current.name, listId: current.id };
   }, [updateList]);
 
   // Scanned clones go into the list for the plant named in game, which becomes the active list.
@@ -103,9 +104,19 @@ export function App() {
       }
       if (routed.created) notify(`Made a new list for ${plantName(plant).toLowerCase()} clones.`);
     }
-    const r = addGenomes([hit.genome], 'scan', hit.check, listId);
-    return { result: r.added ? 'new' : 'dupe', list: r.list };
-  }, [sortScans, addGenomes, setLibrary, notify]);
+    const r = addGenomes([hit.genome], 'scan', hit.check, listId, hit.count ?? undefined);
+    const stored = () => libraryRef.current.lists.find((l) => l.id === r.listId)?.clones.find((c) => c.genome === hit.genome);
+    const before = stored()?.count ?? 1;
+    if (r.added || hit.count === null) return { result: r.added ? 'new' : 'dupe', list: r.list, copies: before };
+    // Already listed: the slot you clicked shows how many you have now.
+    const copies = Math.min(99, Math.max(1, hit.count));
+    if (copies === before) return { result: 'dupe', list: r.list, copies };
+    const setCount = (cs: Clone[]) => cs.map((c) => (c.genome === hit.genome ? { ...c, count: copies > 1 ? copies : undefined } : c));
+    const lib = libraryRef.current;
+    libraryRef.current = { ...lib, lists: lib.lists.map((l) => (l.id === r.listId ? { ...l, clones: setCount(l.clones) } : l)) };
+    updateList((l) => ({ ...l, clones: setCount(l.clones) }), r.listId);
+    return { result: 'updated', list: r.list, copies };
+  }, [sortScans, addGenomes, updateList, setLibrary, notify]);
 
   const editClone = (from: string, to: string) => {
     if (clones.some((c) => c.genome === to)) {
