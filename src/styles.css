@@ -297,3 +297,73 @@ button.g:hover:not(:disabled) { filter: brightness(1.2); }
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); animation: rise 0.2s ease-out;
 }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+
+/* List switcher in the clone box tab row */
+.subtabs { align-items: center; flex-wrap: wrap; }
+.list-switch { display: flex; gap: 6px; padding-bottom: 4px; }
+.list-switch select { min-height: 30px; max-width: 170px; background: var(--surface); }
+@media (max-width: 620px) { .list-switch { width: 100%; order: 5; padding: 6px 0 8px; } .list-switch select { flex: 1; max-width: none; } }
+
+/* Copies you have */
+.have { display: inline-flex; align-items: center; gap: 2px; color: var(--mute); font-size: 12px; }
+.have input { width: 3.4em; min-height: 26px; padding: 0 4px; font-size: 12px; text-align: center; background: transparent; border-color: transparent; }
+.have input:hover, .have input:focus { border-color: var(--line-2); background: var(--bg); }
+
+/* Saved lists */
+.saved { padding: 4px 0 12px; }
+.lists { list-style: none; margin: 0; padding: 0; }
+.lists li { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+.lists li.active { background: #14272b; box-shadow: inset 2px 0 0 var(--acc); }
+.list-pick {
+  flex: 1; justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-height: 40px; padding: 4px 6px;
+  background: none; text-transform: none; letter-spacing: 0; font-size: 15px; text-align: left; white-space: normal;
+}
+.list-pick:hover:not(:disabled) { background: none; color: var(--acc-text); }
+.list-name { font-weight: 500; }
+.list-meta { font-size: 12px; color: var(--mute); }
+.active-tag { background: #173a40; color: #bdeef6; }
+.list-edit { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.list-edit input { flex: 1; min-width: 140px; }
+.list-new { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 12px 0; }
+.list-new input { flex: 1; min-width: 160px; }
+.saved .hint { padding: 0 12px; }
+
+/* Active plan */
+.plan { margin: -8px 0 28px; border: 1px solid #1d5560; background: #10191b; }
+.plan.finished { border-color: #3a5a22; background: #141b10; }
+.plan-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px 8px; }
+.plan-head .eyebrow { margin: 0; color: var(--acc-text); }
+.plan.finished .plan-head .eyebrow { color: var(--good-ink); }
+.plan .bar { margin: 0 12px; }
+.plan.finished .bar i { background: var(--good); }
+.plan-done { margin: 12px; color: var(--good-ink); }
+.plan .path { padding-top: 12px; }
+
+/* Path extras */
+.prep { margin: 12px 14px 0; padding: 10px 12px; border-left: 3px solid var(--warn); background: #211c12; font-size: 13px; }
+.prep ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.prep li { display: flex; align-items: center; gap: 8px; }
+.step.next { border-color: var(--acc); box-shadow: inset 3px 0 0 var(--acc); }
+.step.done { padding-block: 10px; opacity: 0.6; }
+.step.done .step-head { margin: 0; }
+.step-check { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.step-check input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--acc); }
+.next-tag { background: #173a40; color: #bdeef6; }
+.path-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px 16px; }
+
+/* Floating scanner window */
+body.pip { margin: 0; background: var(--bg); }
+.pip-root { display: grid; gap: 10px; padding: 12px; }
+.pip-head { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.pip-head b { white-space: nowrap; }
+.pip-head .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-dot.off { background: #555; animation: none; }
+.pip-root > button { width: 100%; min-height: 40px; }
+.pip-root .scan-preview { justify-self: start; }
+.pip-status { margin: 0; color: var(--ink-2); }
+.pip-recent { flex-direction: column; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--line); gap: 6px; }
+.pip-recent li.new .genes { animation: flash 0.6s ease-out; }
+@keyframes flash { from { filter: brightness(1.8); } }
+.pip-plan { padding: 8px 10px; border: 1px solid #1d5560; background: #10191b; }
+.pip-plan .eyebrow { display: block; margin-bottom: 6px; color: var(--acc-text); font-size: 11px; }
+.pip-foot { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 8px; }

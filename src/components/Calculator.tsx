@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { describeCounts, isGenome } from '../engine/genes';
-import { calculate, estimateWork, type CalcResult, type Progress } from '../engine/planner';
+import { calculate, estimateWork, type CalcResult, type Progress, type RankedResult } from '../engine/planner';
 import type { Settings } from '../state/model';
 import { AbortedError, createWorkerRunner } from '../workers/workerRunner';
 import { Genes } from './Genes';
@@ -13,10 +13,17 @@ const SLOW_LIMIT = 40_000_000;
 interface Props {
   genomes: string[];
   owned: Set<string>;
+  /** Copies you have of each clone. */
+  have: ReadonlyMap<string, number>;
   settings: Settings;
   target: string;
   openSettings: () => void;
   onAddBred: (genome: string) => void;
+  /** Genome of the pinned plan, if any. */
+  pinned: string | null;
+  onPin: (result: RankedResult) => void;
+  /** The active plan, shown above the clone box. */
+  planPanel: ReactNode;
   /** Scan button, placed in the toolbar between Calculate and Options. */
   scanButton: ReactNode;
   /** Live scanner feedback, shown under the toolbar. */
@@ -27,7 +34,7 @@ interface Props {
 
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
 
-export function Calculator({ genomes, owned, settings, target, openSettings, onAddBred, scanButton, scanPanel, children }: Props) {
+export function Calculator({ genomes, owned, have, settings, target, openSettings, onAddBred, pinned, onPin, planPanel, scanButton, scanPanel, children }: Props) {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [result, setResult] = useState<CalcResult | null>(null);
@@ -36,6 +43,9 @@ export function Calculator({ genomes, owned, settings, target, openSettings, onA
   const [open, setOpen] = useState<number | null>(0);
   const abort = useRef<AbortController | null>(null);
   const resultsRef = useRef<HTMLElement>(null);
+
+  // Stop a running calculation when the list is switched (this component remounts per list).
+  useEffect(() => () => abort.current?.abort(), []);
 
   const goal = isGenome(target) ? target : null;
   const key = JSON.stringify([genomes, settings, goal]);
@@ -121,6 +131,7 @@ export function Calculator({ genomes, owned, settings, target, openSettings, onA
       {error && <p className="err notice" role="alert">{error}</p>}
 
       {scanPanel}
+      {planPanel}
       {children}
 
       {result && (
@@ -144,7 +155,9 @@ export function Calculator({ genomes, owned, settings, target, openSettings, onA
                   <span className="score">{r.score}</span>
                   <span className="chev" aria-hidden="true" />
                 </button>
-                {open === i && <PathView path={r.path} owned={owned} onAdd={onAddBred} />}
+                {open === i && (
+                  <PathView path={r.path} owned={owned} have={have} onAdd={onAddBred} onPin={() => onPin(r)} pinned={pinned === r.record.genome} />
+                )}
               </li>
             ))}
           </ol>

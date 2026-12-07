@@ -1,11 +1,19 @@
 import { useMemo, useState } from 'react';
 import { genomeScore, isGenome, parseGenomes, type GeneScores } from '../engine/genes';
-import type { Clone } from '../state/model';
+import { plantName, type Clone, type CloneList, type Plant } from '../state/model';
 import { Genes } from './Genes';
+import { PlantSelect, SavedLists } from './SavedLists';
 
 const PRESETS = ['GGGYYY', 'GGGGYY', 'GGYYYY', 'GGGGGY', 'YYYYYG'];
 
 interface Props {
+  list: CloneList;
+  lists: CloneList[];
+  onSelectList: (id: string) => void;
+  onCreateList: (name: string, plant: Plant) => void;
+  onUpdateList: (id: string, patch: Partial<Pick<CloneList, 'name' | 'plant'>>) => void;
+  onDeleteList: (id: string) => void;
+  onSetCount: (genome: string, count: number) => void;
   clones: Clone[];
   scores: GeneScores;
   target: string;
@@ -20,7 +28,7 @@ interface Props {
 }
 
 export function ClonePanel(p: Props) {
-  const [view, setView] = useState<'current' | 'target'>('current');
+  const [view, setView] = useState<'current' | 'target' | 'saved'>('current');
   const [text, setText] = useState('');
   const [sort, setSort] = useState<'new' | 'best'>('new');
   const [confirmClear, setConfirmClear] = useState(false);
@@ -63,10 +71,29 @@ export function ClonePanel(p: Props) {
         <button type="button" role="tab" aria-selected={view === 'target'} onClick={() => setView('target')}>
           Target{goal ? <span className="count-pill">{goal}</span> : null}
         </button>
+        <button type="button" role="tab" aria-selected={view === 'saved'} onClick={() => setView('saved')}>
+          Saved<span className="count-pill">{p.lists.length}</span>
+        </button>
+        <span className="grow" />
+        <div className="list-switch">
+          <select aria-label="Active list" value={p.list.id} onChange={(e) => p.onSelectList(e.target.value)}>
+            {p.lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          </select>
+          <PlantSelect label={`Plant type of ${p.list.name}`} value={p.list.plant} onChange={(plant) => p.onUpdateList(p.list.id, { plant })} />
+        </div>
       </div>
 
       <div className="box">
-        {view === 'current' ? (
+        {view === 'saved' ? (
+          <SavedLists
+            lists={p.lists}
+            activeId={p.list.id}
+            onSelect={(id) => { p.onSelectList(id); setView('current'); }}
+            onCreate={(name, plant) => { p.onCreateList(name, plant); setView('current'); }}
+            onUpdate={p.onUpdateList}
+            onDelete={p.onDeleteList}
+          />
+        ) : view === 'current' ? (
           <>
             <form className={`entry${p.clones.length ? '' : ' empty'}`} onSubmit={(e) => { e.preventDefault(); add(); }}>
               <label htmlFor="clone-input" className="sr-only">Add clones, one per line</label>
@@ -75,7 +102,7 @@ export function ClonePanel(p: Props) {
                 value={text}
                 spellCheck={false}
                 autoComplete="off"
-                placeholder="Add your genes here..."
+                placeholder={`Add your ${plantName(p.list.plant).toLowerCase()} genes here...`}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
@@ -93,6 +120,17 @@ export function ClonePanel(p: Props) {
                     <input type="checkbox" checked={c.enabled} onChange={() => p.onToggle(c.genome)} aria-label={`Use ${c.genome} in calculations`} />
                     <Genes genome={c.genome} onChange={(g) => p.onEdit(c.genome, g)} />
                     <span className="small mute score" title="Score">{genomeScore(c.genome, p.scores)}</span>
+                    <label className="have" title="Copies you have">
+                      <span aria-hidden="true">×</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={99}
+                        value={c.count ?? 1}
+                        aria-label={`Copies of ${c.genome} you have`}
+                        onChange={(e) => p.onSetCount(c.genome, Math.min(99, Math.max(1, Math.round(Number(e.target.value) || 1))))}
+                      />
+                    </label>
                     {c.check && <span className="tag" title="The scanner wasn't fully sure. Click a tile to fix it.">check</span>}
                     {c.source === 'bred' && <span className="tag bred">bred</span>}
                     <button type="button" className="ghost x" aria-label={`Remove ${c.genome}`} onClick={() => p.onRemove(c.genome)}>×</button>
@@ -150,7 +188,7 @@ export function ClonePanel(p: Props) {
       {view === 'current' && (
         <p className="hint">
           {p.clones.length
-            ? 'Click a tile to change a gene. Untick clones you don’t want planted.'
+            ? 'Click a tile to change a gene, set ×N to the copies you have, and untick clones you don’t want planted.'
             : 'Type 6 letters per clone (G Y H W X) and press Enter, paste a list, or use Scan Rust.'}
         </p>
       )}

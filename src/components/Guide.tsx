@@ -9,8 +9,26 @@ export function Guide() {
           <li>Add your clones on the <b>Calculator</b> tab. Type 6 letters per clone and press Enter, paste a whole list, or press <b>Scan Rust</b> to read them from the game.</li>
           <li>Optionally set a <b>Target</b>, for example <code>GGGYYY</code>. The order of the letters doesn't matter.</li>
           <li>Press <b>Calculate</b>. Open a result to see the planting recipe, step by step.</li>
-          <li>When you breed a clone from a step, press <b>I bred it</b> so it is used in the next calculation.</li>
+          <li>Press <b>Pin as plan</b> on the result you want. It stays at the top as a checklist; tick each step when you've bred it and the new clone is added to your list.</li>
         </ol>
+      </section>
+
+      <section>
+        <h2 className="eyebrow">Lists and plant types</h2>
+        <p>
+          Rust only crossbreeds plants of the same kind, so keep one list per plant: hemp, corn, each berry colour and so on.
+          Pick the active list with the switcher above the clone box, and manage lists on the <b>Saved</b> tab.
+          Calculations, scans and share links all use the active list, and each list keeps its own pinned plan.
+        </p>
+      </section>
+
+      <section>
+        <h2 className="eyebrow">Seeds and copies</h2>
+        <p>
+          Each step says how many seeds to plant to be 95% sure of at least one hit. A 50% step needs 5 seeds and a 25% step needs 11.
+          Neighbours aren't used up by crossbreeding, but a step can need several copies of the same clone at once. Set <b>×N</b> on a clone
+          to the copies you have, and results tell you what to clone before you start.
+        </p>
       </section>
 
       <section>
@@ -20,6 +38,7 @@ export function Guide() {
           <li>In Rust, click seeds or clones in your inventory or a box, or look at planted plants. Each one is added within a second, and ones you already have are skipped.</li>
           <li>It works at any resolution and UI scale, and finds the gene tiles anywhere on screen. Windows HDR changes colours, so turn it off if nothing is found.</li>
           <li>Chrome or Edge work best: they keep scanning at full speed while you're in the game. Firefox slows down to about one read a second.</li>
+          <li>In Chrome or Edge, press <b>Pop out</b> to move the scanner into a small window that stays on top of Rust. It shows each clone as it's added and your plan's next step. Run Rust in windowed or borderless mode so the window can stay visible.</li>
         </ol>
       </section>
 
