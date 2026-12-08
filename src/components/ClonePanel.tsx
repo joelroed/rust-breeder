@@ -1,18 +1,14 @@
 import { useMemo, useState } from 'react';
 import { genomeScore, isGenome, parseGenomes, type GeneScores } from '../engine/genes';
-import { plantName, type Clone, type CloneList, type Plant } from '../state/model';
+import { PLANTS, plantName, type Clone, type CloneList, type Plant } from '../state/model';
 import { Genes } from './Genes';
-import { PlantSelect, SavedLists } from './SavedLists';
 
 const PRESETS = ['GGGYYY', 'GGGGYY', 'GGYYYY', 'GGGGGY', 'YYYYYG'];
 
 interface Props {
   list: CloneList;
-  lists: CloneList[];
-  onSelectList: (id: string) => void;
-  onCreateList: (name: string, plant: Plant) => void;
-  onUpdateList: (id: string, patch: Partial<Pick<CloneList, 'name' | 'plant'>>) => void;
-  onDeleteList: (id: string) => void;
+  /** Show another plant's clones. */
+  onPlant: (plant: Plant) => void;
   onSetCount: (genome: string, count: number) => void;
   clones: Clone[];
   scores: GeneScores;
@@ -28,7 +24,7 @@ interface Props {
 }
 
 export function ClonePanel(p: Props) {
-  const [view, setView] = useState<'current' | 'target' | 'saved'>('current');
+  const [view, setView] = useState<'current' | 'target'>('current');
   const [text, setText] = useState('');
   const [sort, setSort] = useState<'new' | 'best'>('new');
   const [confirmClear, setConfirmClear] = useState(false);
@@ -71,29 +67,16 @@ export function ClonePanel(p: Props) {
         <button type="button" role="tab" aria-selected={view === 'target'} onClick={() => setView('target')}>
           Target{goal ? <span className="count-pill">{goal}</span> : null}
         </button>
-        <button type="button" role="tab" aria-selected={view === 'saved'} onClick={() => setView('saved')}>
-          Saved<span className="count-pill">{p.lists.length}</span>
-        </button>
         <span className="grow" />
         <div className="list-switch">
-          <select aria-label="Active list" value={p.list.id} onChange={(e) => p.onSelectList(e.target.value)}>
-            {p.lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          <select aria-label="Plant" title="Each plant has its own clones. Scanning switches to the right one." value={p.list.plant} onChange={(e) => p.onPlant(e.target.value as Plant)}>
+            {PLANTS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
-          <PlantSelect label={`Plant type of ${p.list.name}`} value={p.list.plant} onChange={(plant) => p.onUpdateList(p.list.id, { plant })} />
         </div>
       </div>
 
       <div className="box">
-        {view === 'saved' ? (
-          <SavedLists
-            lists={p.lists}
-            activeId={p.list.id}
-            onSelect={(id) => { p.onSelectList(id); setView('current'); }}
-            onCreate={(name, plant) => { p.onCreateList(name, plant); setView('current'); }}
-            onUpdate={p.onUpdateList}
-            onDelete={p.onDeleteList}
-          />
-        ) : view === 'current' ? (
+        {view === 'current' ? (
           <>
             <form className={`entry${p.clones.length ? '' : ' empty'}`} onSubmit={(e) => { e.preventDefault(); add(); }}>
               <label htmlFor="clone-input" className="sr-only">Add clones, one per line</label>

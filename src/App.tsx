@@ -18,9 +18,8 @@ import {
   libraryFrom,
   linkFromHash,
   newId,
-  newList,
   plantName,
-  routeScan,
+  selectPlant,
   sanitizeClones,
   sanitizeLibrary,
   sanitizeSettings,
@@ -36,7 +35,7 @@ type Tab = 'calc' | 'manual' | 'guide';
 
 const TABS: [Tab, string][] = [['calc', 'Calculator'], ['manual', 'Manual cross'], ['guide', 'Guide']];
 
-/** Before saved lists existed, clones were stored under 'clones'. */
+/** Before plant types existed, clones were stored under 'clones'. */
 const initialLibrary = () => libraryFrom(load<Clone[] | null>('clones', null, sanitizeClones));
 
 export function App() {
@@ -86,24 +85,25 @@ export function App() {
         return { ...l, clones: [...l.clones, ...added.filter((c) => !known.has(c.genome))] };
       }, current.id);
     }
-    return { added: fresh.length, dupes: genomes.length - fresh.length, list: current.name, listId: current.id };
+    return { added: fresh.length, dupes: genomes.length - fresh.length, list: plantName(current.plant), listId: current.id };
   }, [updateList]);
 
-  // Scanned clones go into the list for the plant named in game, which becomes the active list.
+  // Switch to another plant's clones, making its list the first time.
+  const switchTo = useCallback((plant: Plant): string => {
+    const id = newId();
+    const r = selectPlant(libraryRef.current, plant, id);
+    if (r.lib !== libraryRef.current) {
+      libraryRef.current = r.lib;
+      setLibrary((lib) => selectPlant(lib, plant, id).lib);
+    }
+    return r.listId;
+  }, [setLibrary]);
+
+  // Scanned clones go to the plant named in game, which is then shown.
   const sortScans = settings.sortScans;
   const addScanned = useCallback((hit: ScanHit): ScanOutcome => {
     let listId: string | undefined;
-    if (sortScans && hit.plant) {
-      const plant = hit.plant;
-      const id = newId();
-      const routed = routeScan(libraryRef.current, plant, id);
-      listId = routed.listId;
-      if (routed.lib !== libraryRef.current) {
-        libraryRef.current = routed.lib;
-        setLibrary((lib) => routeScan(lib, plant, id).lib);
-      }
-      if (routed.created) notify(`Made a new list for ${plantName(plant).toLowerCase()} clones.`);
-    }
+    if (sortScans && hit.plant) listId = switchTo(hit.plant);
     const r = addGenomes([hit.genome], 'scan', hit.check, listId, hit.count ?? undefined);
     const stored = () => libraryRef.current.lists.find((l) => l.id === r.listId)?.clones.find((c) => c.genome === hit.genome);
     const before = stored()?.count ?? 1;
@@ -116,7 +116,7 @@ export function App() {
     libraryRef.current = { ...lib, lists: lib.lists.map((l) => (l.id === r.listId ? { ...l, clones: setCount(l.clones) } : l)) };
     updateList((l) => ({ ...l, clones: setCount(l.clones) }), r.listId);
     return { result: 'updated', list: r.list, copies };
-  }, [sortScans, addGenomes, updateList, setLibrary, notify]);
+  }, [sortScans, switchTo, addGenomes, updateList]);
 
   const editClone = (from: string, to: string) => {
     if (clones.some((c) => c.genome === to)) {
@@ -152,21 +152,6 @@ export function App() {
     notify(r.added ? `${genome} added to your clones.` : `${genome} is already in your clones.`);
   };
 
-  // Lists
-  const selectList = (id: string) => setLibrary((lib) => ({ ...lib, active: id }));
-  const createList = (name: string, plant: Plant, start: Clone[] = []) => {
-    const l = newList(name, plant, start);
-    setLibrary((lib) => ({ active: l.id, lists: [...lib.lists, l] }));
-    return l;
-  };
-  const updateListMeta = (id: string, patch: Partial<Pick<CloneList, 'name' | 'plant'>>) => updateList((l) => ({ ...l, ...patch }), id);
-  const deleteList = (id: string) =>
-    setLibrary((lib) => {
-      const lists = lib.lists.filter((l) => l.id !== id);
-      if (lists.length === 0) return lib;
-      return { active: lib.active === id ? lists[0]!.id : lib.active, lists };
-    });
-
   // Plan
   const pin = (r: RankedResult) => {
     const replacing = list.plan && list.plan.genome !== r.record.genome;
@@ -187,25 +172,19 @@ export function App() {
     const value = `${location.origin}${location.pathname}${clonesToHash(clones.map((c) => c.genome), list.plant)}`;
     try {
       await navigator.clipboard.writeText(value);
-      notify(`Share link for ${list.name} copied. Anyone who opens it can import your clones.`);
+      notify(`Share link for your ${plantName(list.plant).toLowerCase()} clones copied. Anyone who opens it can import them.`);
     } catch {
       notify('Could not copy. Your browser blocked clipboard access.');
     }
   };
 
-  const importHere = () => {
-    const r = addGenomes(linkImport.genomes, 'link');
-    notify(`Imported ${r.added} into ${list.name}${r.dupes ? `, ${r.dupes} you already had` : ''}.`);
+  // A link says which plant its clones are (older links don't): they go to that plant's clones.
+  const importPlant = linkImport.plant ?? list.plant;
+  const importLink = () => {
+    const r = addGenomes(linkImport.genomes, 'link', false, switchTo(importPlant));
+    notify(`Imported ${r.added} ${plantName(importPlant).toLowerCase()} clones${r.dupes ? `, ${r.dupes} you already had` : ''}.`);
     setLinkImport({ genomes: [], plant: null });
   };
-  const importAsList = () => {
-    const plant = linkImport.plant ?? list.plant;
-    const now = Date.now();
-    const l = createList(`Shared ${plantName(plant).toLowerCase()}`, plant, linkImport.genomes.map((genome, i) => ({ genome, enabled: true, source: 'link', added: now + i })));
-    notify(`Saved ${linkImport.genomes.length} clones as "${l.name}".`);
-    setLinkImport({ genomes: [], plant: null });
-  };
-  const linkMismatch = linkImport.plant !== null && linkImport.plant !== list.plant;
 
   const openPip = () => pip.open().catch((e: Error) => notify(`Could not open the floating window: ${e.message}`));
 
@@ -223,7 +202,7 @@ export function App() {
             ))}
           </nav>
           <div className="top-actions">
-            <button type="button" className="primary" onClick={copyLink} disabled={!clones.length} title={clones.length ? `Copy a link with ${list.name}` : 'Add clones first'}>
+            <button type="button" className="primary" onClick={copyLink} disabled={!clones.length} title={clones.length ? `Copy a link with your ${plantName(list.plant).toLowerCase()} clones` : 'Add clones first'}>
               Share link <LinkIcon />
             </button>
           </div>
@@ -235,11 +214,9 @@ export function App() {
           <div className="banner" role="region" aria-label="Import from link">
             <span>
               This link has {linkImport.genomes.length} {linkImport.plant ? `${plantName(linkImport.plant).toLowerCase()} ` : ''}clone{linkImport.genomes.length > 1 ? 's' : ''}.
-              {linkMismatch ? ` Your active list "${list.name}" is ${plantName(list.plant).toLowerCase()}, so save them as a new list.` : ''}
             </span>
             <div className="row">
-              {!linkMismatch && <button type="button" className="primary" onClick={importHere}>Add to {list.name}</button>}
-              <button type="button" className={linkMismatch ? 'primary' : ''} onClick={importAsList}>Save as new list</button>
+              <button type="button" className="primary" onClick={importLink}>Add to my {plantName(importPlant).toLowerCase()} clones</button>
               <button type="button" className="ghost" onClick={() => setLinkImport({ genomes: [], plant: null })}>Dismiss</button>
             </div>
           </div>
@@ -305,11 +282,7 @@ export function App() {
           >
             <ClonePanel
               list={list}
-              lists={library.lists}
-              onSelectList={selectList}
-              onCreateList={(name, plant) => { const l = createList(name, plant); notify(`Created "${l.name}". It's now your active list.`); }}
-              onUpdateList={updateListMeta}
-              onDeleteList={deleteList}
+              onPlant={switchTo}
               onSetCount={(g, n) => setClones((l) => l.map((c) => (c.genome === g ? { ...c, count: n > 1 ? n : undefined } : c)))}
               clones={clones}
               scores={settings.scores}

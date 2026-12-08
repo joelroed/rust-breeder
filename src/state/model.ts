@@ -41,9 +41,9 @@ export interface Plan {
   pinned: number;
 }
 
+/** The clones of one plant. There is one per plant, made the first time that plant is picked or scanned. */
 export interface CloneList {
   id: string;
-  name: string;
   plant: Plant;
   clones: Clone[];
   plan?: Plan;
@@ -65,7 +65,7 @@ export interface Settings {
   repeat: boolean;
   scores: GeneScores;
   sound: boolean;
-  /** File scanned clones into the list for their plant, read from the item name. */
+  /** Scanning switches to the plant named in game. */
   sortScans: boolean;
 }
 
@@ -153,54 +153,59 @@ export function sanitizePlan(raw: unknown): Plan | undefined {
 export const newId = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
-export function newList(name: string, plant: Plant, clones: Clone[] = []): CloneList {
-  return { id: newId(), name: name.trim().slice(0, 40) || plantName(plant), plant, clones, created: Date.now() };
+export function newList(plant: Plant, clones: Clone[] = []): CloneList {
+  return { id: newId(), plant, clones, created: Date.now() };
 }
 
 /**
- * Pick the list a scanned clone of `plant` belongs in and make it active:
- * the active list if it's for that plant, else the newest list for it. An
- * empty list without a plant is claimed; otherwise a new list is made, with
- * id `id` (passed in so a repeated call gives the same result).
+ * Switch to the clones of `plant`, making its list if it doesn't exist yet,
+ * with id `id` (passed in so a repeated call gives the same result).
  */
-export function routeScan(lib: Library, plant: Plant, id: string): { lib: Library; listId: string; created: boolean } {
-  const active = lib.lists.find((l) => l.id === lib.active) ?? lib.lists[0];
+export function selectPlant(lib: Library, plant: Plant, id: string): { lib: Library; listId: string; created: boolean } {
+  const active = lib.lists.find((l) => l.id === lib.active);
   if (active?.plant === plant) return { lib, listId: active.id, created: false };
-  const existing = lib.lists.findLast((l) => l.plant === plant);
+  const existing = lib.lists.find((l) => l.plant === plant);
   if (existing) return { lib: { ...lib, active: existing.id }, listId: existing.id, created: false };
-  if (active && active.plant === 'other' && active.clones.length === 0) {
-    const name = active.name === 'My clones' ? plantName(plant) : active.name;
-    return { lib: { ...lib, lists: lib.lists.map((l) => (l === active ? { ...l, plant, name } : l)) }, listId: active.id, created: false };
-  }
-  const made = { ...newList(plantName(plant), plant, []), id };
+  const made = { ...newList(plant), id };
   return { lib: { active: id, lists: [...lib.lists, made] }, listId: id, created: true };
 }
 
+/** Older versions allowed several named lists per plant: those are merged into one. */
 export function sanitizeLibrary(raw: unknown): Library | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Library;
   if (!Array.isArray(r.lists)) return null;
-  const ids = new Set<string>();
-  const lists: CloneList[] = [];
+  const byPlant = new Map<Plant, CloneList>();
+  let active: string | null = null;
   for (const l of r.lists) {
-    if (!l || typeof l !== 'object' || typeof l.id !== 'string' || ids.has(l.id)) continue;
-    ids.add(l.id);
-    lists.push({
-      id: l.id,
-      name: typeof l.name === 'string' && l.name.trim() ? l.name.trim().slice(0, 40) : 'Clones',
-      plant: isPlant(l.plant) ? l.plant : 'other',
-      clones: sanitizeClones(l.clones) ?? [],
-      plan: sanitizePlan(l.plan),
-      created: typeof l.created === 'number' ? l.created : Date.now(),
-    });
+    if (!l || typeof l !== 'object' || typeof l.id !== 'string') continue;
+    const plant = isPlant(l.plant) ? l.plant : 'other';
+    const clones = sanitizeClones(l.clones) ?? [];
+    const plan = sanitizePlan(l.plan);
+    const created = typeof l.created === 'number' ? l.created : Date.now();
+    const prev = byPlant.get(plant);
+    if (!prev) {
+      byPlant.set(plant, { id: l.id, plant, clones, plan, created });
+    } else {
+      const known = new Map(prev.clones.map((c) => [c.genome, c]));
+      for (const c of clones) {
+        const k = known.get(c.genome);
+        if (!k) prev.clones.push(c);
+        else if ((c.count ?? 1) > (k.count ?? 1)) k.count = c.count;
+      }
+      prev.plan ??= plan;
+      prev.created = Math.min(prev.created, created);
+    }
+    if (l.id === r.active) active = byPlant.get(plant)!.id;
   }
+  const lists = [...byPlant.values()];
   if (lists.length === 0) return null;
-  return { active: lists.some((l) => l.id === r.active) ? r.active : lists[0]!.id, lists };
+  return { active: active ?? lists[0]!.id, lists };
 }
 
-/** First run of this version: turn the old single clone list into the first saved list. */
+/** First run: clones from before plant types existed go under "Other plant"; otherwise start on hemp. */
 export function libraryFrom(legacyClones: Clone[] | null): Library {
-  const first = newList(legacyClones?.length ? 'My clones' : 'Hemp', legacyClones?.length ? 'other' : 'hemp', legacyClones ?? []);
+  const first = newList(legacyClones?.length ? 'other' : 'hemp', legacyClones ?? []);
   return { active: first.id, lists: [first] };
 }
 

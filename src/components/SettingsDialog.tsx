@@ -97,7 +97,7 @@ export function SettingsDialog({ open, settings: s, onChange, onClose }: Props) 
           </label>
           <label className="check">
             <input type="checkbox" checked={s.sortScans} onChange={(e) => set('sortScans', e.target.checked)} />
-            <span>Sort scanned clones into a list per plant, from the item name in game</span>
+            <span>When scanning, switch to the plant named in game</span>
           </label>
         </fieldset>
 

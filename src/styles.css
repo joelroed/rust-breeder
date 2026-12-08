@@ -311,25 +311,6 @@ button.g:hover:not(:disabled) { filter: brightness(1.2); }
 .have input { width: 3.4em; min-height: 26px; padding: 0 4px; font-size: 12px; text-align: center; background: transparent; border-color: transparent; }
 .have input:hover, .have input:focus { border-color: var(--line-2); background: var(--bg); }
 
-/* Saved lists */
-.saved { padding: 4px 0 12px; }
-.lists { list-style: none; margin: 0; padding: 0; }
-.lists li { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--line); }
-.lists li.active { background: #14272b; box-shadow: inset 2px 0 0 var(--acc); }
-.list-pick {
-  flex: 1; justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-height: 40px; padding: 4px 6px;
-  background: none; text-transform: none; letter-spacing: 0; font-size: 15px; text-align: left; white-space: normal;
-}
-.list-pick:hover:not(:disabled) { background: none; color: var(--acc-text); }
-.list-name { font-weight: 500; }
-.list-meta { font-size: 12px; color: var(--mute); }
-.active-tag { background: #173a40; color: #bdeef6; }
-.list-edit { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.list-edit input { flex: 1; min-width: 140px; }
-.list-new { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 12px 0; }
-.list-new input { flex: 1; min-width: 160px; }
-.saved .hint { padding: 0 12px; }
-
 /* Active plan */
 .plan { margin: -8px 0 28px; border: 1px solid #1d5560; background: #10191b; }
 .plan.finished { border-color: #3a5a22; background: #141b10; }

@@ -24,7 +24,7 @@ export function FloatingScanner({ win, scan, list, onClose }: Props) {
         <span className={`live-dot${scan.scanning ? '' : ' off'}`} aria-hidden="true" />
         <b>{scan.scanning ? 'Scanning' : 'Scanner off'}</b>
         <span className="grow" />
-        <span className="small mute">{list.name} · {plantName(list.plant)}</span>
+        <span className="small mute">{plantName(list.plant)}</span>
       </div>
 
       {scan.scanning ? (
@@ -62,7 +62,7 @@ export function FloatingScanner({ win, scan, list, onClose }: Props) {
       )}
 
       <div className="pip-foot">
-        <span className="small mute">{list.clones.length} clones in this list</span>
+        <span className="small mute">{list.clones.length} {plantName(list.plant).toLowerCase()} clones</span>
         <button type="button" className="ghost sm" onClick={onClose}>Close</button>
       </div>
     </div>,

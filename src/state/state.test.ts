@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generationsOf, neededLater, nextStep, pathCost, seedsFor, shortfalls } from '../engine/plan';
 import type { PlantRecord } from '../engine/planner';
-import { clonesToHash, libraryFrom, linkFromHash, newList, routeScan, sanitizeLibrary, sanitizePlan, type CloneList, type Library } from './model';
+import { clonesToHash, libraryFrom, linkFromHash, newList, selectPlant, sanitizeLibrary, sanitizePlan, type CloneList, type Library } from './model';
 
 const step = (genome: string, parents: string[], prob = 0.5, gen = 1): PlantRecord => ({ genome, gen, prob, parents });
 
@@ -31,12 +31,31 @@ describe('seed planning', () => {
   });
 });
 
-describe('saved lists', () => {
-  it('turns the old clone list into the first saved list', () => {
+describe('clones per plant', () => {
+  it('keeps clones from before plant types under Other plant', () => {
     const lib = libraryFrom([{ genome: 'GGYYHX', enabled: true, source: 'typed', added: 1 }]);
     expect(lib.lists).toHaveLength(1);
     expect(lib.lists[0]!.clones[0]!.genome).toBe('GGYYHX');
+    expect(lib.lists[0]!.plant).toBe('other');
     expect(lib.active).toBe(lib.lists[0]!.id);
+  });
+  it('merges old saved lists of the same plant into one', () => {
+    const c = (genome: string, count?: number) => ({ genome, enabled: true, source: 'typed', added: 1, count });
+    const plan = { genome: 'GGGYYY', path: [step('GGGYYY', ['GGYYHX', 'GGYYHX'])], done: [], pinned: 1 };
+    const lib = sanitizeLibrary({
+      active: 'b',
+      lists: [
+        { id: 'a', name: 'Main', plant: 'hemp', clones: [c('GGYYHX'), c('YYGGXH', 2)] },
+        { id: 'b', name: 'Wipe 2', plant: 'hemp', clones: [c('YYGGXH', 3), c('HHGGYY')], plan },
+        { id: 'c', name: 'Berries', plant: 'red-berry', clones: [c('GGGGGG')] },
+      ],
+    })!;
+    expect(lib.lists.map((l) => [l.id, l.plant, l.clones.map((x) => x.genome + 'x' + (x.count ?? 1)).join()])).toEqual([
+      ['a', 'hemp', 'GGYYHXx1,YYGGXHx3,HHGGYYx1'],
+      ['c', 'red-berry', 'GGGGGGx1'],
+    ]);
+    expect(lib.lists[0]!.plan?.genome).toBe('GGGYYY');
+    expect(lib.active).toBe('a');
   });
   it('repairs bad stored data', () => {
     expect(sanitizeLibrary({ lists: [] })).toBeNull();
@@ -57,34 +76,27 @@ describe('saved lists', () => {
   });
 });
 
-describe('routeScan', () => {
+describe('selectPlant', () => {
   const lib = (lists: CloneList[], active = lists[0]!.id): Library => ({ active, lists });
-  const hemp = { ...newList('Hemp', 'hemp', []), id: 'h' };
-  const berry = { ...newList('Red berry', 'red-berry', []), id: 'r' };
+  const hemp = { ...newList('hemp'), id: 'h' };
+  const berry = { ...newList('red-berry'), id: 'r' };
 
-  it('keeps the active list when it is for that plant', () => {
+  it('stays on the plant already shown', () => {
     const l = lib([hemp, berry]);
-    expect(routeScan(l, 'hemp', 'x')).toEqual({ lib: l, listId: 'h', created: false });
+    expect(selectPlant(l, 'hemp', 'x')).toEqual({ lib: l, listId: 'h', created: false });
   });
 
-  it('switches to an existing list for the plant', () => {
-    const r = routeScan(lib([hemp, berry]), 'red-berry', 'x');
+  it("switches to a plant's existing clones", () => {
+    const r = selectPlant(lib([hemp, berry]), 'red-berry', 'x');
     expect(r).toMatchObject({ listId: 'r', created: false });
     expect(r.lib.active).toBe('r');
   });
 
-  it('claims an empty list without a plant', () => {
-    const mine = { ...newList('My clones', 'other', []), id: 'm' };
-    const r = routeScan(lib([mine]), 'corn', 'x');
-    expect(r.lib.lists).toEqual([{ ...mine, plant: 'corn', name: 'Corn' }]);
-    expect(r.listId).toBe('m');
-  });
-
-  it('makes a new list otherwise, with the given id', () => {
-    const r = routeScan(lib([hemp]), 'blue-berry', 'x');
+  it('starts a plant the first time, with the given id', () => {
+    const r = selectPlant(lib([hemp]), 'blue-berry', 'x');
     expect(r).toMatchObject({ listId: 'x', created: true });
     expect(r.lib.active).toBe('x');
-    expect(r.lib.lists.map((l) => [l.name, l.plant])).toEqual([['Hemp', 'hemp'], ['Blue berry', 'blue-berry']]);
+    expect(r.lib.lists.map((l) => l.plant)).toEqual(['hemp', 'blue-berry']);
   });
 });
 
