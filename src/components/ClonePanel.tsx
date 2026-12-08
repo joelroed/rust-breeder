@@ -1,14 +1,12 @@
 import { useMemo, useState } from 'react';
 import { genomeScore, isGenome, parseGenomes, type GeneScores } from '../engine/genes';
-import { PLANTS, plantName, type Clone, type CloneList, type Plant } from '../state/model';
+import { plantName, type Clone, type CloneList } from '../state/model';
 import { Genes } from './Genes';
 
 const PRESETS = ['GGGYYY', 'GGGGYY', 'GGYYYY', 'GGGGGY', 'YYYYYG'];
 
 interface Props {
   list: CloneList;
-  /** Show another plant's clones. */
-  onPlant: (plant: Plant) => void;
   onSetCount: (genome: string, count: number) => void;
   clones: Clone[];
   scores: GeneScores;
@@ -68,11 +66,7 @@ export function ClonePanel(p: Props) {
           Target{goal ? <span className="count-pill">{goal}</span> : null}
         </button>
         <span className="grow" />
-        <div className="list-switch">
-          <select aria-label="Plant" title="Each plant has its own clones. Scanning switches to the right one." value={p.list.plant} onChange={(e) => p.onPlant(e.target.value as Plant)}>
-            {PLANTS.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </div>
+        <span className="plant-name" title="Each plant has its own clones. Scanning switches to the plant named in game.">{plantName(p.list.plant)}</span>
       </div>
 
       <div className="box">

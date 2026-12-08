@@ -17,8 +17,8 @@ export function Guide() {
         <h2 className="eyebrow">Plant types</h2>
         <p>
           Rust only crossbreeds plants of the same kind, so each plant keeps its own clones: hemp, corn, each berry colour and so on.
-          Pick the plant with the dropdown above the clone box. Calculations, share links and pinned plans all use the plant you're on.
-          When you scan, the scanner reads the item name in game and switches to that plant by itself.
+          When you scan, the scanner reads the item name in game and switches to that plant by itself; the plant you're on is shown above the clone box.
+          Calculations, share links and pinned plans all use that plant.
         </p>
       </section>
 
@@ -41,7 +41,7 @@ export function Guide() {
         <ol>
           <li>Press <b>Scan Rust</b> and share the <b>Rust window</b> (or the whole screen).</li>
           <li>In Rust, click seeds or clones in your inventory or a box, or look at planted plants. Each one is added within a second, and ones you already have are skipped.</li>
-          <li>Clicked seeds and clones are sorted by plant: the scanner reads the name above the genes, such as <i>Red Berry Clone</i>, and switches to that plant. This needs the game in English. When there is no name to read, clones go to the plant you're on. You can turn sorting off in <b>Options</b>.</li>
+          <li>Clicked seeds and clones are sorted by plant: the scanner reads the name above the genes, such as <i>Red Berry Clone</i>, and switches to that plant. This needs the game in English. When there is no name to read, clones go to the plant you're on.</li>
           <li>It works at any resolution and UI scale, and finds the gene tiles anywhere on screen. Windows HDR changes colours, so turn it off if nothing is found.</li>
           <li>Chrome or Edge work best: they keep scanning at full speed while you're in the game. Firefox slows down to about one read a second.</li>
           <li>In Chrome or Edge, press <b>Pop out</b> to move the scanner into a small window that stays on top of Rust. It shows each clone as it's added and what your plan has you breed next. Run Rust in windowed or borderless mode so the window can stay visible.</li>

@@ -95,10 +95,6 @@ export function SettingsDialog({ open, settings: s, onChange, onClose }: Props) 
             <input type="checkbox" checked={s.sound} onChange={(e) => set('sound', e.target.checked)} />
             <span>Beep when the scanner adds a clone</span>
           </label>
-          <label className="check">
-            <input type="checkbox" checked={s.sortScans} onChange={(e) => set('sortScans', e.target.checked)} />
-            <span>When scanning, switch to the plant named in game</span>
-          </label>
         </fieldset>
 
         <div className="row">

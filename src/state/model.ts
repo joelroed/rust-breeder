@@ -65,8 +65,6 @@ export interface Settings {
   repeat: boolean;
   scores: GeneScores;
   sound: boolean;
-  /** Scanning switches to the plant named in game. */
-  sortScans: boolean;
 }
 
 const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
@@ -81,7 +79,6 @@ export const DEFAULT_SETTINGS: Settings = {
   repeat: true,
   scores: { ...DEFAULT_SCORES },
   sound: true,
-  sortScans: true,
 };
 
 const clamp = (v: unknown, lo: number, hi: number, d: number): number =>
@@ -104,7 +101,6 @@ export function sanitizeSettings(raw: unknown): Settings | null {
     repeat: typeof r.repeat === 'boolean' ? r.repeat : d.repeat,
     scores,
     sound: typeof r.sound === 'boolean' ? r.sound : d.sound,
-    sortScans: typeof r.sortScans === 'boolean' ? r.sortScans : d.sortScans,
   };
 }
 

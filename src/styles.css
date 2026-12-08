@@ -302,9 +302,7 @@ button.g:hover:not(:disabled) { filter: brightness(1.2); }
 
 /* List switcher in the clone box tab row */
 .subtabs { align-items: center; flex-wrap: wrap; }
-.list-switch { display: flex; gap: 6px; padding-bottom: 4px; }
-.list-switch select { min-height: 30px; max-width: 170px; background: var(--surface); }
-@media (max-width: 620px) { .list-switch { width: 100%; order: 5; padding: 6px 0 8px; } .list-switch select { flex: 1; max-width: none; } }
+.plant-name { align-self: center; padding-bottom: 4px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 
 /* Copies you have */
 .have { display: inline-flex; align-items: center; gap: 2px; color: var(--mute); font-size: 12px; }

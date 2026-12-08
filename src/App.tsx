@@ -100,10 +100,9 @@ export function App() {
   }, [setLibrary]);
 
   // Scanned clones go to the plant named in game, which is then shown.
-  const sortScans = settings.sortScans;
   const addScanned = useCallback((hit: ScanHit): ScanOutcome => {
     let listId: string | undefined;
-    if (sortScans && hit.plant) listId = switchTo(hit.plant);
+    if (hit.plant) listId = switchTo(hit.plant);
     const r = addGenomes([hit.genome], 'scan', hit.check, listId, hit.count ?? undefined);
     const stored = () => libraryRef.current.lists.find((l) => l.id === r.listId)?.clones.find((c) => c.genome === hit.genome);
     const before = stored()?.count ?? 1;
@@ -116,7 +115,7 @@ export function App() {
     libraryRef.current = { ...lib, lists: lib.lists.map((l) => (l.id === r.listId ? { ...l, clones: setCount(l.clones) } : l)) };
     updateList((l) => ({ ...l, clones: setCount(l.clones) }), r.listId);
     return { result: 'updated', list: r.list, copies };
-  }, [sortScans, switchTo, addGenomes, updateList]);
+  }, [switchTo, addGenomes, updateList]);
 
   const editClone = (from: string, to: string) => {
     if (clones.some((c) => c.genome === to)) {
@@ -282,7 +281,6 @@ export function App() {
           >
             <ClonePanel
               list={list}
-              onPlant={switchTo}
               onSetCount={(g, n) => setClones((l) => l.map((c) => (c.genome === g ? { ...c, count: n > 1 ? n : undefined } : c)))}
               clones={clones}
               scores={settings.scores}
