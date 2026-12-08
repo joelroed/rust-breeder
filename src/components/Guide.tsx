@@ -6,7 +6,7 @@ export function Guide() {
       <section>
         <h2 className="eyebrow">Getting started</h2>
         <ol>
-          <li>Add your clones on the <b>Calculator</b> tab. Type 6 letters per clone and press Enter, paste a whole list, or press <b>Scan Rust</b> to read them from the game.</li>
+          <li>On the <b>Calculator</b> tab, press <b>Scan Rust</b> and click your clones and seeds in game to add them.</li>
           <li>Optionally set a <b>Target</b>, for example <code>GGGYYY</code>. The order of the letters doesn't matter.</li>
           <li>Press <b>Calculate</b>. Each result says how many <b>generations</b> it takes (rounds of growing you wait through) and how many <b>tries</b> to expect in all. Open one to see the recipe.</li>
           <li>Press <b>Pin as plan</b> on the result you want. It stays at the top as a checklist; tick each clone when you've bred it and it's added to your list.</li>
@@ -32,7 +32,7 @@ export function Guide() {
           more than one seedling, but each seedling must have exactly the neighbours shown.
           Neighbours aren't used up by crossbreeding, but a planting can need several copies of the same clone around it at once. <b>×N</b> on a clone
           is how many copies you have, and results tell you what to clone before you start. The scanner reads it from the stack you click
-          (the number in the corner of the highlighted slot), so click the clone again after you split or plant some. For typed clones, set it yourself.
+          (the number in the corner of the highlighted slot), so click the clone again after you split or plant some.
         </p>
       </section>
 

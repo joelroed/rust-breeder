@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { genomeScore, isGenome, parseGenomes, type GeneScores } from '../engine/genes';
+import { genomeScore, isGenome, type GeneScores } from '../engine/genes';
 import { plantName, type Clone, type CloneList } from '../state/model';
 import { Genes } from './Genes';
 
@@ -12,7 +12,6 @@ interface Props {
   scores: GeneScores;
   target: string;
   setTarget: (t: string) => void;
-  onAdd: (genomes: string[], source: Clone['source'], check?: boolean) => { added: number; dupes: number };
   onRemove: (genome: string) => void;
   onToggle: (genome: string) => void;
   onSetAll: (enabled: boolean) => void;
@@ -23,7 +22,6 @@ interface Props {
 
 export function ClonePanel(p: Props) {
   const [view, setView] = useState<'current' | 'target'>('current');
-  const [text, setText] = useState('');
   const [sort, setSort] = useState<'new' | 'best'>('new');
   const [confirmClear, setConfirmClear] = useState(false);
   const enabled = p.clones.filter((c) => c.enabled).length;
@@ -35,17 +33,6 @@ export function ClonePanel(p: Props) {
       ? list.sort((a, b) => genomeScore(b.genome, p.scores) - genomeScore(a.genome, p.scores))
       : list.sort((a, b) => b.added - a.added);
   }, [p.clones, p.scores, sort]);
-
-  const add = () => {
-    const found = parseGenomes(text);
-    if (found.length === 0) {
-      p.notify('No gene strings found. Use 6 letters of G, Y, H, W, X, e.g. GGYYHX.');
-      return;
-    }
-    const r = p.onAdd(found, 'typed');
-    p.notify(`Added ${r.added}${r.dupes ? `, ${r.dupes} already in the list` : ''}.`);
-    setText('');
-  };
 
   const copyList = async () => {
     try {
@@ -72,24 +59,11 @@ export function ClonePanel(p: Props) {
       <div className="box">
         {view === 'current' ? (
           <>
-            <form className={`entry${p.clones.length ? '' : ' empty'}`} onSubmit={(e) => { e.preventDefault(); add(); }}>
-              <label htmlFor="clone-input" className="sr-only">Add clones, one per line</label>
-              <textarea
-                id="clone-input"
-                value={text}
-                spellCheck={false}
-                autoComplete="off"
-                placeholder={`Add your ${plantName(p.list.plant).toLowerCase()} genes here...`}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    if (text.trim()) add();
-                  }
-                }}
-              />
-              {text.trim() && <button type="submit" className="primary sm">Add</button>}
-            </form>
+            {p.clones.length === 0 && (
+              <p className="box-empty">
+                No {plantName(p.list.plant).toLowerCase()} clones yet. Press <b>Scan Rust</b>, then click a clone or seed in your inventory.
+              </p>
+            )}
             {p.clones.length > 0 && (
               <ul className="clones">
                 {sorted.map((c) => (
@@ -162,11 +136,9 @@ export function ClonePanel(p: Props) {
           )}
         </div>
       )}
-      {view === 'current' && (
+      {view === 'current' && p.clones.length > 0 && (
         <p className="hint">
-          {p.clones.length
-            ? 'Click a tile to change a gene, and untick clones you don’t want planted. ×N is how many copies you have: scanning reads it from the stack you click, or set it yourself.'
-            : 'Type 6 letters per clone (G Y H W X) and press Enter, paste a list, or use Scan Rust.'}
+          Click a tile to fix a misread gene, and untick clones you don’t want planted. ×N is how many copies you have, read from the stack you click.
         </p>
       )}
     </section>

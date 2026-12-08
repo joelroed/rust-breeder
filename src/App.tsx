@@ -287,7 +287,6 @@ export function App() {
               target={target}
               setTarget={setTarget}
               notify={notify}
-              onAdd={addGenomes}
               onRemove={(g) => setClones((l) => l.filter((c) => c.genome !== g))}
               onToggle={(g) => setClones((l) => l.map((c) => (c.genome === g ? { ...c, enabled: !c.enabled } : c)))}
               onSetAll={(on) => setClones((l) => l.map((c) => ({ ...c, enabled: on })))}
