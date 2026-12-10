@@ -49,3 +49,28 @@ export function resolveOutcomes(slots: readonly (readonly number[])[]): Outcome[
   }
   return acc;
 }
+
+export interface SlotVote {
+  gene: number;
+  /** Neighbours carrying this gene in the slot. */
+  count: number;
+  /** Their summed weight. */
+  total: number;
+  /** Has the highest total (several when tied). */
+  wins: boolean;
+}
+
+/** The weighted votes behind crossSlots, per slot, highest first. */
+export function slotVotes(parents: readonly (readonly number[])[]): SlotVote[][] {
+  return Array.from({ length: SLOTS }, (_, s) => {
+    const count = [0, 0, 0, 0, 0];
+    for (const p of parents) count[p[s] as number]! += 1;
+    const votes = count
+      .map((n, gene) => ({ gene, count: n, total: n * (GENE_WEIGHTS[gene] as number), wins: false }))
+      .filter((v) => v.count > 0)
+      .sort((a, b) => b.total - a.total || a.gene - b.gene);
+    const max = votes[0]?.total ?? 0;
+    for (const v of votes) v.wins = Math.abs(v.total - max) < EPS;
+    return votes;
+  });
+}

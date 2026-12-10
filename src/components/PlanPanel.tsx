@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import type { Plan } from '../state/model';
+import type { Plan, Plant } from '../state/model';
 import { Genes } from './Genes';
 import { PathView } from './PathView';
 
 interface Props {
   plan: Plan;
+  plant: Plant;
   owned: Set<string>;
   have: ReadonlyMap<string, number>;
   onToggle: (index: number) => void;
@@ -12,7 +13,7 @@ interface Props {
   onAdd: (genome: string) => void;
 }
 
-export function PlanPanel({ plan, owned, have, onToggle, onUnpin, onAdd }: Props) {
+export function PlanPanel({ plan, plant, owned, have, onToggle, onUnpin, onAdd }: Props) {
   const [open, setOpen] = useState(true);
   const [confirm, setConfirm] = useState(false);
   const done = new Set(plan.done);
@@ -37,7 +38,7 @@ export function PlanPanel({ plan, owned, have, onToggle, onUnpin, onAdd }: Props
       </div>
       <div className="bar"><i style={{ width: `${(done.size / plan.path.length) * 100}%` }} /></div>
       {finished && <p className="plan-done">Plan complete. {plan.genome} is in your clones.</p>}
-      {open && !finished && <PathView path={plan.path} owned={owned} have={have} onAdd={onAdd} plan={{ done, onToggle }} />}
+      {open && !finished && <PathView path={plan.path} plant={plant} owned={owned} have={have} onAdd={onAdd} plan={{ done, onToggle }} />}
     </section>
   );
 }

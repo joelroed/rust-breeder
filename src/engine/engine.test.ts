@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { binomial, combinations, countCombinations } from './combos';
-import { crossSlots, resolveOutcomes } from './cross';
+import { crossSlots, resolveOutcomes, slotVotes } from './cross';
 import { DEFAULT_SCORES, countKey, describeCounts, genomeScore, isGenome, parseGenomes, toIndices } from './genes';
 import { runGeneration } from './generation';
 import { calculate, estimateWork, inlineRunner, type CalcSettings } from './planner';
@@ -45,6 +45,13 @@ describe('cross', () => {
     expect(outs).toHaveLength(16);
     expect(outs.every((o) => o.genome.endsWith('XX') && o.prob === 1 / 16)).toBe(true);
     expect(outs.reduce((a, o) => a + o.prob, 0)).toBeCloseTo(1);
+  });
+  it('votes explain every slot the same way crossSlots decides it', () => {
+    const parents = ['GGYYHX', 'GGYYHW', 'YGXYHH', 'XXGGWY'].map(toIndices);
+    const votes = slotVotes(parents);
+    const slots = crossSlots(parents);
+    votes.forEach((vs, s) => expect(vs.filter((v) => v.wins).map((v) => v.gene)).toEqual(slots[s]));
+    expect(votes[0]!.map((v) => [v.gene, v.count, Math.round(v.total * 10) / 10])).toEqual([[0, 2, 1.2], [4, 1, 1], [1, 1, 0.6]]);
   });
 });
 

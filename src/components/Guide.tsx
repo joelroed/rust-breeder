@@ -58,6 +58,11 @@ export function Guide() {
           add 1.0. The heaviest gene wins the slot, and ties are random between the tied genes.
           The seedling's own genes don't count.
         </p>
+        <p>
+          Each planting in a recipe is drawn as a planter seen from above, with the seedling in the middle. Under it, every slot shows
+          the weight each gene gets. Point at a slot to watch the genes flow into the seedling, or press play to see all six decided in turn.
+          Point at a clone in the list to see where it goes. Spots marked <i>keep empty</i> must stay empty, because any plant there would join the cross.
+        </p>
         <dl className="gene-key">
           <div><dt><Genes genome="G" size="sm" /></dt><dd>Growth: grows faster</dd></div>
           <div><dt><Genes genome="Y" size="sm" /></dt><dd>Yield: more harvest</dd></div>

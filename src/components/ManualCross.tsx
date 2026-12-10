@@ -2,14 +2,16 @@ import { useMemo, useState } from 'react';
 import { crossSlots, resolveOutcomes } from '../engine/cross';
 import { GENES, isGenome, toIndices } from '../engine/genes';
 import { SlotTile } from './Genes';
+import type { Plant } from '../state/model';
 import { Planter } from './Planter';
 
 interface Props {
+  plant: Plant;
   suggestions: string[];
   onAdd: (genome: string) => void;
 }
 
-export function ManualCross({ suggestions, onAdd }: Props) {
+export function ManualCross({ plant, suggestions, onAdd }: Props) {
   const [cells, setCells] = useState<string[]>(Array(8).fill(''));
   const parentsKey = cells.filter(isGenome).join(',');
   const parents = parentsKey ? parentsKey.split(',') : [];
@@ -30,6 +32,7 @@ export function ManualCross({ suggestions, onAdd }: Props) {
       <div className="manual">
         <Planter
           parents={[]}
+          plant={plant}
           editable={{ values: cells, suggestions, onChange: (i, v) => setCells((c) => c.map((x, j) => (j === i ? v : x))) }}
         />
         <div>

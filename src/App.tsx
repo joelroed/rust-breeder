@@ -225,6 +225,7 @@ export function App() {
           <Calculator
             key={list.id}
             genomes={enabled}
+            plant={list.plant}
             owned={owned}
             have={have}
             settings={settings}
@@ -237,6 +238,7 @@ export function App() {
               list.plan && (
                 <PlanPanel
                   plan={list.plan}
+                  plant={list.plant}
                   owned={owned}
                   have={have}
                   onToggle={togglePlanStep}
@@ -296,7 +298,7 @@ export function App() {
           </Calculator>
         </div>
         <div hidden={tab !== 'manual'}>
-          <ManualCross suggestions={clones.map((c) => c.genome)} onAdd={addBred} />
+          <ManualCross plant={list.plant} suggestions={clones.map((c) => c.genome)} onAdd={addBred} />
         </div>
         <div hidden={tab !== 'guide'}>
           <Guide />

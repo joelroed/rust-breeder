@@ -1,10 +1,14 @@
+import { useState } from 'react';
 import { generationsOf, neededLater, nextStep, seedsFor, shortfalls } from '../engine/plan';
 import type { PlantRecord } from '../engine/planner';
+import type { Plant } from '../state/model';
 import { Genes } from './Genes';
 import { Planter } from './Planter';
 
 interface Props {
   path: PlantRecord[];
+  /** What's being bred, for the planter drawing. */
+  plant: Plant;
   owned: Set<string>;
   /** Copies you have of each owned clone. */
   have: ReadonlyMap<string, number>;
@@ -24,8 +28,72 @@ function seedLine(p: number) {
   return <><b>{pct(p)}</b> per seedling. Expect to need up to <b>{n}</b> tries in the target spot (95% sure). Stop at the first hit.</>;
 }
 
+interface StepProps {
+  step: PlantRecord;
+  plant: Plant;
+  /** Where each parent comes from, given how many are needed. */
+  note: (genome: string, need: number) => string;
+  later: number;
+  done: boolean;
+  next: boolean;
+  /** Plan mode: tick the planting off. */
+  onToggle?: () => void;
+  /** Results mode: add the bred clone. */
+  onAdd?: () => void;
+}
+
+function Step({ step, plant, note, later, done, next, onToggle, onAdd }: StepProps) {
+  const [focus, setFocus] = useState<string | null>(null);
+  const counts = new Map<string, number>();
+  for (const p of step.parents) counts.set(p, (counts.get(p) ?? 0) + 1);
+  const title = (
+    <>
+      <h3>Breed</h3>
+      <Genes genome={step.genome} size="sm" />
+    </>
+  );
+  return (
+    <li className={`step${done ? ' done' : ''}${next ? ' next' : ''}`}>
+      <div className="step-head">
+        {onToggle ? (
+          <label className="step-check">
+            <input type="checkbox" checked={done} onChange={onToggle} aria-label={`Bred ${step.genome}`} />
+            {title}
+            {next && <span className="tag next-tag">next</span>}
+          </label>
+        ) : (
+          <span className="step-title">{title}</span>
+        )}
+        <span className="small mute">{step.parents.length} plants around the seedling</span>
+      </div>
+      {!done && (
+        <div className="step-body">
+          <Planter parents={step.parents} plant={plant} want={step.genome} focus={focus} onFocus={setFocus} />
+          <div className="step-info">
+            <ul className="parents">
+              {[...counts].map(([g, n]) => (
+                <li key={g} className={focus === g ? 'focus' : ''} onPointerEnter={() => setFocus(g)} onPointerLeave={() => setFocus(null)}>
+                  <b className="count">{n}×</b>
+                  <Genes genome={g} size="sm" />
+                  <span className="small mute">{note(g, n)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="small">
+              {seedLine(step.prob)}
+              {later > 1 && <> Then clone it until you have <b>{later}</b>.</>}
+            </p>
+            {onAdd && <button type="button" onClick={onAdd}>I bred it, add to clones</button>}
+            {onToggle && <p className="small mute">Tick it when you've bred it. It's added to your clones.</p>}
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
 /** The recipe, one generation at a time. Plantings in a generation grow at the same time. */
-export function PathView({ path, owned, have, onAdd, onPin, pinned, plan }: Props) {
+export function PathView({ path, plant, owned, have, onAdd, onPin, pinned, plan }: Props) {
   const gens = generationsOf(path);
   const genOf = new Map(path.map((s, i) => [s.genome, gens[i]!]));
   const rounds = Math.max(0, ...gens);
@@ -33,61 +101,19 @@ export function PathView({ path, owned, have, onAdd, onPin, pinned, plan }: Prop
   const next = plan ? nextStep(path, plan.done) : -1;
   const totalSeeds = path.reduce((n, s) => n + seedsFor(s.prob), 0);
 
-  const planting = (step: PlantRecord, i: number) => {
-    const counts = new Map<string, number>();
-    for (const p of step.parents) counts.set(p, (counts.get(p) ?? 0) + 1);
-    const later = neededLater(path, i);
-    const done = plan?.done.has(i) ?? false;
-    const cls = `step${done ? ' done' : ''}${i === next ? ' next' : ''}`;
-    const title = (
-      <>
-        <h3>Breed</h3>
-        <Genes genome={step.genome} size="sm" />
-      </>
-    );
-    return (
-      <li key={step.genome} className={cls}>
-        <div className="step-head">
-          {plan ? (
-            <label className="step-check">
-              <input type="checkbox" checked={done} onChange={() => plan.onToggle(i)} aria-label={`Bred ${step.genome}`} />
-              {title}
-              {i === next && <span className="tag next-tag">next</span>}
-            </label>
-          ) : (
-            <span className="step-title">{title}</span>
-          )}
-          <span className="small mute">{step.parents.length} plants around the seedling</span>
-        </div>
-        {!done && (
-          <div className="step-body">
-            <Planter parents={step.parents} />
-            <div className="step-info">
-              <ul className="parents">
-                {[...counts].map(([g, n]) => (
-                  <li key={g}>
-                    <b className="count">{n}×</b>
-                    <Genes genome={g} size="sm" />
-                    <span className="small mute">
-                      {owned.has(g) ? ((have.get(g) ?? 1) < n ? `you have ${have.get(g) ?? 1}` : 'you have') : genOf.has(g) ? `bred in generation ${genOf.get(g)}` : ''}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="small">
-                {seedLine(step.prob)}
-                {later > 1 && <> Then clone it until you have <b>{later}</b>.</>}
-              </p>
-              {!plan && !owned.has(step.genome) && (
-                <button type="button" onClick={() => onAdd(step.genome)}>I bred it, add to clones</button>
-              )}
-              {plan && <p className="small mute">Tick it when you've bred it. It's added to your clones.</p>}
-            </div>
-          </div>
-        )}
-      </li>
-    );
-  };
+  const planting = (step: PlantRecord, i: number) => (
+    <Step
+      key={step.genome}
+      step={step}
+      plant={plant}
+      note={(g, n) => (owned.has(g) ? ((have.get(g) ?? 1) < n ? `you have ${have.get(g) ?? 1}` : 'you have') : genOf.has(g) ? `bred in generation ${genOf.get(g)}` : '')}
+      later={neededLater(path, i)}
+      done={plan?.done.has(i) ?? false}
+      next={i === next}
+      onToggle={plan ? () => plan.onToggle(i) : undefined}
+      onAdd={!plan && !owned.has(step.genome) ? () => onAdd(step.genome) : undefined}
+    />
+  );
 
   return (
     <div className="path-wrap">

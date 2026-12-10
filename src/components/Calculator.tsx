@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { describeCounts, isGenome } from '../engine/genes';
 import { calculate, estimateWork, type CalcResult, type Progress, type RankedResult } from '../engine/planner';
-import type { Settings } from '../state/model';
+import type { Plant, Settings } from '../state/model';
 import { AbortedError, createWorkerRunner } from '../workers/workerRunner';
 import { Genes } from './Genes';
 import { GearIcon, StopIcon } from './Icons';
@@ -12,6 +12,8 @@ const SLOW_LIMIT = 40_000_000;
 
 interface Props {
   genomes: string[];
+  /** The plant being bred. */
+  plant: Plant;
   owned: Set<string>;
   /** Copies you have of each clone. */
   have: ReadonlyMap<string, number>;
@@ -35,7 +37,7 @@ interface Props {
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-export function Calculator({ genomes, owned, have, settings, target, openSettings, onAddBred, pinned, onPin, planPanel, scanButton, scanPanel, children }: Props) {
+export function Calculator({ genomes, plant, owned, have, settings, target, openSettings, onAddBred, pinned, onPin, planPanel, scanButton, scanPanel, children }: Props) {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [result, setResult] = useState<CalcResult | null>(null);
@@ -157,7 +159,7 @@ export function Calculator({ genomes, owned, have, settings, target, openSetting
                   <span className="chev" aria-hidden="true" />
                 </button>
                 {open === i && (
-                  <PathView path={r.path} owned={owned} have={have} onAdd={onAddBred} onPin={() => onPin(r)} pinned={pinned === r.record.genome} />
+                  <PathView path={r.path} plant={plant} owned={owned} have={have} onAdd={onAddBred} onPin={() => onPin(r)} pinned={pinned === r.record.genome} />
                 )}
               </li>
             ))}
