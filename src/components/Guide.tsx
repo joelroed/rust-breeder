@@ -59,9 +59,10 @@ export function Guide() {
           The seedling's own genes don't count.
         </p>
         <p>
-          Each planting in a recipe is drawn as a planter seen from above, with the seedling in the middle. Under it, every slot shows
-          the weight each gene gets. Point at a slot to watch the genes flow into the seedling, or press play to see all six decided in turn.
-          Point at a clone in the list to see where it goes. Spots marked <i>keep empty</i> must stay empty, because any plant there would join the cross.
+          Each planting in a recipe is drawn as a planter, with the seedling in the middle and each plant's genes on a sign in front of it.
+          Under it, every slot shows the weight each gene gets. Point at a slot to watch each plant's gene arc into the seedling, or press play
+          to see all six decided in turn and the seedling grow. Point at a clone in the list to see where it goes, and drag the planter to turn it.
+          Spots ringed with stones and marked <i>keep empty</i> must stay empty, because any plant there would join the cross.
         </p>
         <dl className="gene-key">
           <div><dt><Genes genome="G" size="sm" /></dt><dd>Growth: grows faster</dd></div>
